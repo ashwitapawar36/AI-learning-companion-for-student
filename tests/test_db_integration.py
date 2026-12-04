@@ -65,7 +65,7 @@ def test_postgresql_phase3_tables_and_alembic_head() -> None:
 
     with engine.connect() as conn:
         rev = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-    assert rev == "0003_phase4"
+    assert rev == "0004_final_mentor"
 
 
 def test_alembic_migrations_clean_isolated_sqlite(tmp_path) -> None:
@@ -281,6 +281,64 @@ def test_alembic_0003_phase4_upgrade_and_pg_constraints_isolated(tmp_path) -> No
                 )
             )
             db.commit()
+        finally:
+            db.close()
+    finally:
+        pg_iso.dispose()
+        with engine.begin() as conn:
+            conn.execute(text(f"DROP SCHEMA IF EXISTS {schema_name} CASCADE"))
+
+
+
+def test_postgresql_phase5_mentor_tables_and_checkin_persistence() -> None:
+    """Verify Phase 5 mentor tables (35 total) in PostgreSQL and clean check-in cascade in isolated schema."""
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.orm import sessionmaker
+    from backend.database import Base
+    from backend.models.mentor import StudentCheckIn
+    from backend.models.student import Student
+
+    tables = set(inspect(engine).get_table_names())
+    assert {"student_checkins", "mentor_recommendations"}.issubset(tables)
+    assert len(tables) >= 35
+
+    settings = get_settings()
+    schema_name = "_p5_iso_pytest"
+    with engine.begin() as conn:
+        conn.execute(text(f"DROP SCHEMA IF EXISTS {schema_name} CASCADE"))
+        conn.execute(text(f"CREATE SCHEMA {schema_name}"))
+
+    pg_iso = create_engine(
+        settings.sqlalchemy_url,
+        connect_args={"options": f"-c search_path={schema_name}"},
+    )
+    try:
+        Base.metadata.create_all(bind=pg_iso)
+        IsoSession = sessionmaker(bind=pg_iso, autoflush=False, autocommit=False)
+        db = IsoSession()
+        try:
+            st = Student(
+                full_name="PG Mentor Student",
+                email="pgmentor@example.com",
+                hashed_password="hash_placeholder",
+                academic_level="Undergraduate - Year 3",
+                course_or_stream="CS",
+                learning_preferences={},
+            )
+            db.add(st)
+            db.flush()
+            ci = StudentCheckIn(
+                student_id=st.id,
+                mood_state="confused",
+                needs_simpler_explanation=True,
+                energy_level=2,
+            )
+            db.add(ci)
+            db.commit()
+            assert db.query(StudentCheckIn).filter(StudentCheckIn.student_id == st.id).count() == 1
+            db.delete(st)
+            db.commit()
+            assert db.query(StudentCheckIn).count() == 0
         finally:
             db.close()
     finally:

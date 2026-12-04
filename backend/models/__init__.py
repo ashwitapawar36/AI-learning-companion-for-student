@@ -6,6 +6,7 @@ from backend.models.conversation import ChatConversation, ChatMessage, MessageCi
 from backend.models.document import Document
 from backend.models.document_chunk import DocumentChunk
 from backend.models.learning_resource import LearningResource, ResourceRecommendation, SavedResource
+from backend.models.mentor import MentorRecommendationLog, StudentCheckIn
 from backend.models.practice import PracticeQuestion, PracticeResponse, PracticeSession
 from backend.models.question import Question
 from backend.models.recommendation import LearningRecommendation
@@ -31,6 +32,7 @@ __all__ = [
     "LearningInteraction",
     "LearningRecommendation",
     "LearningResource",
+    "MentorRecommendationLog",
     "MessageCitation",
     "PracticeQuestion",
     "PracticeResponse",
@@ -42,6 +44,7 @@ __all__ = [
     "RevisionSchedule",
     "SavedResource",
     "Student",
+    "StudentCheckIn",
     "StudentProfile",
     "StudyAvailability",
     "StudyPlan",

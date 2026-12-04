@@ -25,6 +25,7 @@ from backend.routers import (
     revision_router,
     study_sessions_router,
     reminders_router,
+    mentor_router,
 )
 
 logging.basicConfig(
@@ -69,6 +70,7 @@ app.include_router(practice_router)
 app.include_router(revision_router)
 app.include_router(study_sessions_router)
 app.include_router(reminders_router)
+app.include_router(mentor_router)
 
 
 @app.get("/", tags=["System"])

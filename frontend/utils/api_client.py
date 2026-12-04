@@ -557,3 +557,48 @@ def get_reminders(token: str) -> dict[str, Any]:
 
 def update_reminder(token: str, reminder_id: int, status_val: str) -> dict[str, Any]:
     return api_request("PATCH", f"/api/reminders/{reminder_id}", token=token, json_body={"status": status_val})
+
+
+def get_mentor_overview(token: str) -> dict[str, Any]:
+    return api_request("GET", "/api/mentor/overview", token=token)
+
+
+def generate_mentor_summary(token: str) -> dict[str, Any]:
+    return api_request("POST", "/api/mentor/summary", token=token, timeout=75.0)
+
+
+def get_mentor_learning_path(token: str) -> dict[str, Any]:
+    return api_request("GET", "/api/mentor/learning-path", token=token)
+
+
+def get_mentor_strategy(token: str) -> dict[str, Any]:
+    return api_request("GET", "/api/mentor/strategy", token=token)
+
+
+def update_mentor_strategy(token: str, strategy_key: str) -> dict[str, Any]:
+    return api_request("PUT", "/api/mentor/strategy", token=token, json_body={"strategy_key": strategy_key})
+
+
+def list_mentor_checkins(token: str) -> dict[str, Any]:
+    return api_request("GET", "/api/mentor/check-ins", token=token)
+
+
+def create_mentor_checkin(token: str, payload: dict[str, Any]) -> dict[str, Any]:
+    return api_request("POST", "/api/mentor/check-ins", token=token, json_body=payload)
+
+
+def delete_mentor_checkin(token: str, checkin_id: int) -> dict[str, Any]:
+    return api_request("DELETE", f"/api/mentor/check-ins/{checkin_id}", token=token)
+
+
+def clear_all_mentor_checkins(token: str) -> dict[str, Any]:
+    return api_request("DELETE", "/api/mentor/check-ins", token=token)
+
+
+def update_mentor_recommendation(token: str, rec_id: int, status_val: str) -> dict[str, Any]:
+    return api_request(
+        "PATCH",
+        f"/api/mentor/recommendations/{rec_id}",
+        token=token,
+        json_body={"status": status_val},
+    )

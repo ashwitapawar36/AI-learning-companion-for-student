@@ -1,4 +1,4 @@
-"""Student knowledge analysis and performance visualization page (Modules 2.5 & 2.8)."""
+"""Student knowledge analysis and advanced performance visualization page."""
 
 import streamlit as st
 
@@ -14,18 +14,18 @@ from frontend.components.ui_helpers import (
     navigate_to,
     require_auth_guard,
 )
-from frontend.utils.api_client import get_performance_overview
+from frontend.utils.api_client import get_mentor_overview, get_performance_overview
 
 
 def render_performance_page() -> None:
-    """Display comprehensive assessment performance and knowledge analytics."""
+    """Display comprehensive assessment performance, filters, and mentor difficulty indicators."""
     if not require_auth_guard("My Performance"):
         return
 
     token = st.session_state["access_token"]
     st.title("My Performance & Knowledge Analysis")
     st.caption(
-        "Tracks measured performance across completed assessments separately from your self-assessed level."
+        "Tracks measured performance across completed assessments separately from adaptive practice and study hours."
     )
 
     with st.spinner("Analyzing your assessment performance..."):
@@ -69,6 +69,14 @@ def render_performance_page() -> None:
         f"Questions Evaluated: {perf.get('total_questions_answered', 0)}"
     )
 
+    topic_perf = perf.get("topic_performance") or []
+    subject_names = sorted({tp.get("subject_name", "") for tp in topic_perf if tp.get("subject_name")})
+    if subject_names:
+        sel_subj = st.selectbox("Filter Topic Chart by Subject", options=["All Subjects"] + subject_names, key="perf_subj_filter")
+        filtered_topics = topic_perf if sel_subj == "All Subjects" else [tp for tp in topic_perf if tp.get("subject_name") == sel_subj]
+    else:
+        filtered_topics = topic_perf
+
     st.divider()
     col_ch1, col_ch2 = st.columns(2)
     with col_ch1:
@@ -78,10 +86,19 @@ def render_performance_page() -> None:
 
     col_ch3, col_ch4 = st.columns(2)
     with col_ch3:
-        render_topic_mastery_chart(perf.get("topic_performance") or [])
+        render_topic_mastery_chart(filtered_topics)
     with col_ch4:
         render_difficulty_accuracy_chart(perf.get("difficulty_performance") or [])
 
     st.divider()
     st.subheader("Strengths, Revision Areas & Weaknesses")
     render_strengths_weaknesses_summary(perf)
+
+    mentor_resp = get_mentor_overview(token)
+    if mentor_resp.get("ok") and isinstance(mentor_resp.get("data"), dict):
+        attn = mentor_resp["data"].get("topics_needing_attention") or []
+        if attn:
+            st.divider()
+            st.subheader("AI Mentor Early Difficulty Flags")
+            for item in attn[:4]:
+                st.write(f"- **{item['topic_name']}** ({item['indicator_level']}): {item['reasons'][0] if item.get('reasons') else ''}")

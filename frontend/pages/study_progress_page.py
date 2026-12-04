@@ -1,9 +1,10 @@
-"""Streamlit Study Progress & In-App Reminders Overview Page."""
+"""Streamlit Study Progress, Advanced Analytics & In-App Reminders Page."""
 
 import streamlit as st
 
 from frontend.components.ui_helpers import handle_api_auth_error, navigate_to, require_auth_guard
 from frontend.utils.api_client import (
+    get_mentor_overview,
     get_reminders,
     get_study_progress_overview,
     update_reminder,
@@ -11,12 +12,12 @@ from frontend.utils.api_client import (
 
 
 def render_study_progress_page() -> None:
-    """Render unified Study Progress metrics and deduplicated In-App Reminders."""
+    """Render unified Study Progress metrics, advanced Plotly analytics, and deduplicated reminders."""
     if not require_auth_guard("Study Progress"):
         return
 
     token = st.session_state["access_token"]
-    st.title("📊 Study Progress & Reminders")
+    st.title("📊 Study Progress & Learning Analytics")
 
     prog_resp = get_study_progress_overview(token)
     if handle_api_auth_error(prog_resp):
@@ -26,37 +27,99 @@ def render_study_progress_page() -> None:
         return
 
     prog = prog_resp.get("data") or {}
+    mentor_resp = get_mentor_overview(token)
+    mentor_ov = mentor_resp.get("data") if mentor_resp.get("ok") and isinstance(mentor_resp.get("data"), dict) else {}
+    analytics = mentor_ov.get("analytics") or {}
+
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Today's Study Time", f"{prog.get('completed_study_minutes_today', 0)} / {prog.get('daily_goal_minutes', 60)}m")
     c2.metric("Weekly Target Progress", f"{prog.get('completed_study_minutes_week', 0)} / {prog.get('weekly_target_minutes', 420)}m")
     c3.metric("Planned Activities Done", f"{prog.get('completed_activities_count', 0)} / {prog.get('completed_activities_count', 0) + prog.get('pending_activities_count', 0)}")
-    c4.metric("Average Goal Progress", f"{prog.get('average_goal_progress', 0.0):.1f}%")
+    c4.metric("Study Consistency (7d)", f"{analytics.get('study_consistency_days_last_7', 0)} / 7 days")
 
     c5, c6, c7, c8 = st.columns(4)
-    c5.metric("Practice Completed", prog.get("practice_sessions_completed", 0))
-    c6.metric("Revisions Completed", prog.get("revisions_completed_count", 0))
-    c7.metric("Revisions Due", prog.get("revisions_due_count", 0))
+    c5.metric("Average Goal Progress", f"{prog.get('average_goal_progress', 0.0):.1f}%")
+    c6.metric("Practice Completed", prog.get("practice_sessions_completed", 0))
+    c7.metric("Revisions Completed", prog.get("revisions_completed_count", 0))
     c8.metric("Resources Studied", prog.get("resources_completed_count", 0))
 
     for hl in (prog.get("feedback_highlights") or []):
         st.info(hl)
 
-    # Chart breakdown using lazy pandas/plotly import so cold Streamlit AppTest stays fast
+    st.caption(
+        "Note: Study hours measure learning effort and consistency cleanly separated from evaluated diagnostic/practice accuracy."
+    )
+
     import pandas as pd
     import plotly.express as px
 
-    chart_df = pd.DataFrame(
-        [
-            {"Metric": "Completed Activities", "Count": prog.get("completed_activities_count", 0)},
-            {"Metric": "Pending Activities", "Count": prog.get("pending_activities_count", 0)},
-            {"Metric": "Missed Activities", "Count": prog.get("missed_activities_count", 0)},
-            {"Metric": "Practice Sessions", "Count": prog.get("practice_sessions_completed", 0)},
-            {"Metric": "Revisions Completed", "Count": prog.get("revisions_completed_count", 0)},
-            {"Metric": "Resources Studied", "Count": prog.get("resources_completed_count", 0)},
-        ]
-    )
-    fig = px.bar(chart_df, x="Metric", y="Count", title="Learning Activity Breakdown (Persisted Records)")
-    st.plotly_chart(fig, use_container_width=True)
+    ch_col1, ch_col2 = st.columns(2)
+    with ch_col1:
+        pvsc = analytics.get("planned_vs_completed_weekly") or {"planned_minutes": 0, "completed_minutes": 0}
+        time_df = pd.DataFrame(
+            [
+                {"Category": "Planned (Window)", "Minutes": pvsc.get("planned_minutes", 0)},
+                {"Category": "Confirmed Completed (7d)", "Minutes": pvsc.get("completed_minutes", 0)},
+            ]
+        )
+        fig_time = px.bar(
+            time_df,
+            x="Category",
+            y="Minutes",
+            color="Category",
+            title="Planned vs Completed Study Time",
+            color_discrete_sequence=["#4F46E5", "#0D9488"],
+        )
+        fig_time.update_layout(showlegend=False, height=320)
+        st.plotly_chart(fig_time, use_container_width=True)
+
+    with ch_col2:
+        p_trend = analytics.get("practice_trend") or []
+        if p_trend:
+            pt_df = pd.DataFrame(p_trend)
+            fig_pt = px.line(
+                pt_df,
+                x="session_id",
+                y="score_percentage",
+                markers=True,
+                hover_data=["subject", "topic", "difficulty"],
+                title="Adaptive Practice Score Trend (%)",
+            )
+            fig_pt.update_yaxes(range=[0, 105])
+            fig_pt.update_layout(height=320)
+            st.plotly_chart(fig_pt, use_container_width=True)
+        else:
+            chart_df = pd.DataFrame(
+                [
+                    {"Metric": "Completed Activities", "Count": prog.get("completed_activities_count", 0)},
+                    {"Metric": "Pending Activities", "Count": prog.get("pending_activities_count", 0)},
+                    {"Metric": "Missed Activities", "Count": prog.get("missed_activities_count", 0)},
+                    {"Metric": "Revisions Completed", "Count": prog.get("revisions_completed_count", 0)},
+                    {"Metric": "Resources Studied", "Count": prog.get("resources_completed_count", 0)},
+                ]
+            )
+            fig = px.bar(chart_df, x="Metric", y="Count", title="Learning Activity Breakdown (Persisted Records)")
+            fig.update_layout(height=320)
+            st.plotly_chart(fig, use_container_width=True)
+
+    ind_counts = analytics.get("difficulty_indicator_counts") or {}
+    if ind_counts:
+        ind_df = pd.DataFrame([{"Indicator": k, "Topics": v} for k, v in ind_counts.items()])
+        fig_ind = px.bar(
+            ind_df,
+            x="Indicator",
+            y="Topics",
+            color="Indicator",
+            title="Topic Learning Difficulty Indicators (AI Mentor)",
+            color_discrete_map={
+                "On track": "#0D9488",
+                "Needs attention": "#D97706",
+                "Needs additional support": "#E11D48",
+                "Insufficient evidence": "#64748B",
+            },
+        )
+        fig_ind.update_layout(showlegend=False, height=300)
+        st.plotly_chart(fig_ind, use_container_width=True)
 
     st.divider()
     st.subheader("In-App Study Reminders")

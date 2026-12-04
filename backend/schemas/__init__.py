@@ -64,6 +64,23 @@ from backend.schemas.goal import (
     AcademicGoalResponse,
     AcademicGoalUpdateRequest,
 )
+from backend.schemas.mentor import (
+    ALLOWED_CHECKIN_MOODS,
+    ALLOWED_TEACHING_STRATEGIES,
+    AdaptiveTeachingStrategyResponse,
+    LearningPathNodeResponse,
+    MentorAnalyticsBreakdown,
+    MentorOverviewResponse,
+    MentorRecommendationResponse,
+    MentorRecommendationUpdateRequest,
+    MentorSummaryResponse,
+    PersonalizedLearningPathResponse,
+    StudentCheckInCreateRequest,
+    StudentCheckInResponse,
+    TeachingStrategyOverrideRequest,
+    TopicDifficultyIndicatorResponse,
+    TopicLearningStateResponse,
+)
 from backend.schemas.practice import (
     PracticeAnswerItem,
     PracticeGenerateRequest,
@@ -152,7 +169,9 @@ from backend.schemas.tutor import (
 
 __all__ = [
     "ALLOWED_ANSWER_MODES",
+    "ALLOWED_CHECKIN_MOODS",
     "ALLOWED_DIFFICULTIES",
+    "ALLOWED_TEACHING_STRATEGIES",
     "ALLOWED_DOCUMENT_STATUSES",
     "ALLOWED_FEEDBACK_TYPES",
     "ALLOWED_FILE_TYPES",

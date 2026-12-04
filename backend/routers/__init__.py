@@ -6,6 +6,7 @@ from backend.routers.conversations import router as conversations_router
 from backend.routers.documents import router as documents_router
 from backend.routers.goals import router as goals_router
 from backend.routers.learning import router as learning_router
+from backend.routers.mentor import router as mentor_router
 from backend.routers.practice import router as practice_router
 from backend.routers.reminders import router as reminders_router
 from backend.routers.resources import router as resources_router
@@ -23,6 +24,7 @@ __all__ = [
     "documents_router",
     "goals_router",
     "learning_router",
+    "mentor_router",
     "practice_router",
     "reminders_router",
     "resources_router",

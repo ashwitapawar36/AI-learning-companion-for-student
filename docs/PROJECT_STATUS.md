@@ -1,22 +1,30 @@
 # Project Status — AI Learning Companion for Students
 
-- **Current Phase:** Phase 3 — Document Ingestion, Retrieval-Augmented Generation (RAG) & Personalized AI Tutor (Complete & Verified)
-- **Completed Phases:** Phase 0, Phase 1, Phase 2, Phase 3
-- **Next Phase to Implement:** Phase 4 — Intelligent Study Planner, Personalized Learning Resources & Adaptive Practice
+- **Current Phase:** Phase 4 — Intelligent Study Planner, Personalized Learning Resources & Adaptive Practice (Implemented & Verified; awaiting final merge approval)
+- **Active Branch:** `feature/phase-4-intelligent-study-planner` (WIP checkpoint `8a8fb73` pushed to GitHub; Phase 4 documentation added cleanly locally)
+- **Completed Phases:** Phase 0, Phase 1, Phase 2, Phase 3, Phase 4
+- **Next Phase:** Phase 5 — Proactive AI Mentor (not started)
 
 ## Working Features
 
-- **Phase 0 & Phase 1 Foundation:** Python 3.11.9 `.venv`, PostgreSQL 18.4 (`study_companion` via `study_app`), Ollama (`0.40.20`) with `qwen2.5:3b`, `BAAI/bge-small-en-v1.5` + `faiss-cpu`, FastAPI/Streamlit health checks, Argon2id + HS256 JWT auth, persistent logout token revocation, and strict per-student authorization.
+- **Phase 0 & Phase 1 Foundation:** Python 3.11.9 `.venv`, PostgreSQL 18.4 (`study_companion` via `study_app`), Ollama with `qwen2.5:3b`, `BAAI/bge-small-en-v1.5` + `faiss-cpu`, FastAPI/Streamlit health checks, Argon2id + HS256 JWT auth, persistent logout token revocation, and strict per-student authorization.
 - **Phase 2 Assessments & Personalization (`alembic` `0001_phase2`):** Extended Learning Profile with completion %, 5 subjects / 15 topics / 225 validated questions (`scripts/seed_question_bank.py`), server-graded diagnostic assessments with immutable response snapshots and concurrent submit protection, configurable Knowledge Level Analysis, rule-based recommendations, and Plotly dashboards.
-- **Phase 3 Study Material Ingestion (`alembic` `0002_phase3`):** Private upload of PDF, DOCX, and TXT study materials (<= 25 MB) with extension/signature/ZIP-bomb guards, student-scoped SHA-256 deduplication, `pypdf`/`python-docx` extraction, academic text normalization, scanned-PDF OCR notice, BGE token-aware chunking (`350` target, `60` overlap, `<= 480` cap), chunk preview, reprocessing, and atomic deletion (disk + DB + FAISS + citation redaction).
-- **Phase 3 Vector Store & Semantic Retrieval:** Per-student isolated `faiss.IndexIDMap2(faiss.IndexFlatIP(384))` persisted atomically with JSON metadata, PostgreSQL recovery & CLI rebuild (`scripts/rebuild_vector_index.py`), scope filtering (all/subject/topic/document(s)), follow-up contextualization, and empirically calibrated similarity gating (`RAG_MIN_SIMILARITY_THRESHOLD=0.58`).
-- **Phase 3 Personalized AI Tutor & Persistent Chat:** Local Ollama `qwen2.5:3b` generation (`120 s` timeout, `BoundedSemaphore(1)`), Study Material Mode (strict RAG with `[S#]` citation validation & abstention gate) vs General AI Tutor Mode, 8 pedagogical response styles, non-PII Phase 2 profile & relevant-topic adaptation, Ollama-unavailable/timeout excerpt fallback, persistent conversations, feedback tracking, and Streamlit `My Study Materials` / `AI Tutor` / `Chat History` pages.
-- **Automated Tests & Benchmark (`tests/` & `scripts/evaluate_rag.py`):** `48` total tests passing (`42` isolated unit/API/security/frontend + `6` live PostgreSQL & migration tests) plus `32`-case RAG evaluation (`96.15%` Hit Rate@5, `100%` abstention, `100%` cross-student isolation).
+- **Phase 3 Study Material Ingestion, FAISS & RAG Tutor (`alembic` `0002_phase3`):** Private PDF/DOCX/TXT ingestion (<= 25 MB), ZIP-bomb & file-signature guards, SHA-256 deduplication, BGE token-aware chunking (`350` target, `<= 480`), per-student isolated `IndexIDMap2(IndexFlatIP(384))`, scope-aware retrieval (`RAG_MIN_SIMILARITY_THRESHOLD=0.58`), local Ollama `qwen2.5:3b` grounded AI Tutor with `[S#]` citation validation & abstention, persistent conversations, and feedback tracking.
+- **Phase 4 Intelligent Study Planner, Resources, Practice & Revision (`alembic` `0003_phase4`, `33` tables total):**
+  - Academic Goals across 7 categories with deterministic category-aware progress calculation.
+  - Study Availability bidirectionally synced with `student_profiles.daily_study_goal` and IANA timezones.
+  - Explainable Topic Prioritization (`0.35/0.25/0.15/0.15/0.10` weights) keeping unassessed topics cleanly labeled `"Unassessed"` (never marked weak) plus cycle-safe topological ordering.
+  - Deterministic Daily/Weekly/Custom/Exam-Prep/Revision Study Planner honoring daily budgets and cross-plan active commitments without overlap.
+  - Version-checked Non-Destructive Adaptive Rescheduling preserving completed and manually edited tasks.
+  - 12 seeded official learning resources (`scripts/seed_learning_resources.py`), safe `http(s)` custom resource links, semantic RAG recommendations, and automatic Phase 4 link/citation scrubbing upon Phase 3 document/conversation deletion.
+  - RAG Practice Question Generator strictly separated from the validated `questions` bank (`practice_questions`) with bank fallback, plus Adaptive Practice Sessions with pre-submit answer concealment, duplicate-submit `409` protection, `>=80%` x2 / `<=40%` difficulty adjustment, and incorrect-item retry.
+  - Spaced Repetition Revision Scheduler (`1, 3, 7, 14, 30` days), daily cap (`5`), overdue detection, and same-cycle `409` duplicate protection.
+  - Server-accounted Study Timer (`409` concurrent lock, pause/resume/heartbeat/complete, abandonment protection without crediting idle wall-clock hours), manual study logging, unified progress overview, deduplicated in-app reminders, and 7 new Streamlit pages under grouped navigation.
+- **Automated Tests & Benchmarks (`tests/` & `scripts/evaluate_study_planner.py`):** `67` automated tests passing (`0` failures, `0` skipped, including `8` live PostgreSQL & isolated PG schema constraint tests), plus `22/22` (`100.0%`) study planner evaluation scenarios passing (`mean 38.15 ms` plan generation latency).
 
 ## Pending Features
 
-- Phase 4: Academic goals, study availability, deterministic study plan generation & rescheduling, learning resources & RAG recommendations, adaptive practice, spaced repetition, study timer, and reminders.
-- Phase 5: Proactive AI Mentor combining performance trends with self-reported student needs.
+- **Phase 5:** Proactive AI Mentor combining performance trends, planner/practice adherence, and self-reported student needs.
 
 ## Unresolved Blockers
 
@@ -26,20 +34,14 @@
 
 - `APP_NAME`: `AI Learning Companion`
 - `APP_ENV`: `development`
-- `DB_HOST`: `127.0.0.1`
-- `DB_PORT`: `5432`
-- `DB_NAME`: `study_companion`
-- `DB_USER`: `study_app`
-- `OLLAMA_BASE_URL`: `http://127.0.0.1:11434`
-- `OLLAMA_MODEL`: `qwen2.5:3b`
-- `OLLAMA_TUTOR_TIMEOUT_SECONDS`: `120.0`
-- `EMBEDDING_MODEL`: `BAAI/bge-small-en-v1.5`
-- `RAG_CHUNK_SIZE_TOKENS`: `350` (`RAG_CHUNK_OVERLAP_TOKENS=60`)
-- `RAG_MIN_SIMILARITY_THRESHOLD`: `0.58`
-- `MAX_UPLOAD_SIZE_MB`: `25`
-- `BACKEND_URL`: `http://127.0.0.1:8000`
-- `JWT_ALGORITHM`: `HS256`
-- `JWT_ACCESS_TOKEN_EXPIRE_MINUTES`: `60`
+- `DB_HOST`: `127.0.0.1` (`DB_PORT=5432`, `DB_NAME=study_companion`, `DB_USER=study_app`)
+- `OLLAMA_BASE_URL`: `http://127.0.0.1:11434` (`OLLAMA_MODEL=qwen2.5:3b`, `OLLAMA_TUTOR_TIMEOUT_SECONDS=120`)
+- `EMBEDDING_MODEL`: `BAAI/bge-small-en-v1.5` (`RAG_CHUNK_SIZE_TOKENS=350`, `RAG_MIN_SIMILARITY_THRESHOLD=0.58`)
+- `BACKEND_URL`: `http://127.0.0.1:8000` (`JWT_ALGORITHM=HS256`, `JWT_ACCESS_TOKEN_EXPIRE_MINUTES=60`)
+- `DEFAULT_STUDY_PLAN_DAYS`: `7` (`MAX_STUDY_PLAN_DAYS=30`, `DEFAULT_STUDY_SESSION_MINUTES=25`, `DEFAULT_BREAK_MINUTES=5`)
+- `PRIORITY_*_WEIGHT`: `0.35` gap / `0.25` exam / `0.15` goal / `0.15` revision / `0.10` difficulty
+- `REVISION_INTERVALS_DAYS`: `1,3,7,14,30` (`DAILY_REVISION_LIMIT=5`)
+- `STUDY_SESSION_ABANDONMENT_HOURS`: `4` (`STUDY_SESSION_HEARTBEAT_GRACE_MINUTES=20`)
 
 ## Exact Startup Commands
 
@@ -53,8 +55,10 @@ Frontend:
 .venv\Scripts\python.exe -m streamlit run frontend/app.py --server.address 127.0.0.1 --server.port 8501
 ```
 
-Migrations & Tests:
+Migrations, Seeding & Verification:
 ```powershell
 .venv\Scripts\python.exe -m alembic upgrade head
+.venv\Scripts\python.exe scripts/seed_learning_resources.py
 .venv\Scripts\python.exe -m pytest tests/ -v
+.venv\Scripts\python.exe scripts/evaluate_study_planner.py
 ```

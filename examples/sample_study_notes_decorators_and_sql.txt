@@ -1,0 +1,21 @@
+AI Learning Companion — Original Demonstration Study Notes
+=============================================================
+
+1. Python Functions & Decorators
+--------------------------------
+A Python decorator is a callable object (typically a function) that takes another function as an argument, extends or modifies its behavior, and returns a replacement wrapper function.
+
+Key concepts:
+- Syntactic sugar: `@my_decorator` above `def target():` is equivalent to `target = my_decorator(target)`.
+- First-class functions: Python functions can be assigned to variables, passed as parameters, and returned from outer functions (closures).
+- Metadata preservation: Using `@functools.wraps(func)` on the inner wrapper copies `__name__`, `__doc__`, and `__annotations__` from the original function onto the wrapper so introspection and debugging remain accurate.
+
+2. Database Normalization & Functional Dependencies
+---------------------------------------------------
+Database normalization organizes relational tables and columns to minimize duplicate data and prevent insert, update, and delete anomalies.
+
+Normal forms:
+- First Normal Form (1NF): Every column holds atomic values; no repeating groups or multi-valued attributes in a single cell.
+- Second Normal Form (2NF): Satisfies 1NF, and every non-prime attribute is fully functionally dependent on the entire primary key (eliminating partial dependencies on composite keys).
+- Third Normal Form (3NF): Satisfies 2NF, and non-prime attributes have no transitive dependencies on candidate keys.
+- Boyce-Codd Normal Form (BCNF): Every determinant X in any non-trivial functional dependency X -> Y must be a superkey.

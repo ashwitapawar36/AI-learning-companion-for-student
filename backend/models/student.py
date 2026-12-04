@@ -143,6 +143,7 @@ class StudentProfile(Base):
         default="moderate",
     )
     academic_goals: Mapped[str | None] = mapped_column(Text, nullable=True)
+    preferred_teaching_strategy: Mapped[str | None] = mapped_column(String(48), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

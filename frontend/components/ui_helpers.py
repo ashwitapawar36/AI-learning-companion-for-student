@@ -1,4 +1,4 @@
-"""Shared Streamlit styling, session state management, and connectivity widgets."""
+"""Shared Streamlit modern educational SaaS styling, session state, and helper widgets."""
 
 from typing import Any
 
@@ -51,78 +51,124 @@ PREFERRED_LANGUAGE_OPTIONS = [
     "Other",
 ]
 
-PLANNED_FEATURES = [
-    (
-        "AI Mentor",
-        "Phase 5",
-        "Proactive mentoring that anticipates learning difficulties and adapts teaching strategies.",
-    ),
-]
+# Retained as empty list for backward compatibility; all modules including AI Mentor are active.
+PLANNED_FEATURES: list[tuple[str, str, str]] = []
 
 
 def inject_theme_css() -> None:
-    """Apply consistent indigo/light theme styling across pages."""
+    """Apply clean, responsive educational SaaS theme styling across all pages."""
     st.markdown(
         """
         <style>
+        .stApp {
+            background-color: #F8FAFC;
+        }
         .block-container {
-            padding-top: 1.75rem;
-            padding-bottom: 2rem;
+            padding-top: 1.5rem;
+            padding-bottom: 2.5rem;
+            max-width: 1220px;
+        }
+        section[data-testid="stSidebar"] {
+            background-color: #FFFFFF;
+            border-right: 1px solid #E2E8F0;
         }
         .hero-card {
-            background: linear-gradient(135deg, #EEF2FF 0%, #E0E7FF 100%);
+            background: linear-gradient(135deg, #EEF2FF 0%, #E0F2FE 55%, #F0FDFA 100%);
             border: 1px solid #C7D2FE;
-            border-radius: 12px;
-            padding: 1.5rem 1.75rem;
+            border-radius: 14px;
+            padding: 1.75rem 2rem;
             margin-bottom: 1.25rem;
+            box-shadow: 0 4px 16px rgba(79, 70, 229, 0.06);
         }
         .hero-title {
             color: #1E1B4B;
-            font-size: 1.85rem;
+            font-size: 2rem;
             font-weight: 700;
-            margin: 0 0 0.4rem 0;
+            letter-spacing: -0.02em;
+            margin: 0 0 0.45rem 0;
         }
         .hero-subtitle {
-            color: #312E81;
-            font-size: 1rem;
+            color: #334155;
+            font-size: 1.02rem;
             margin: 0;
-            line-height: 1.5;
+            line-height: 1.55;
         }
         .feature-card {
             background-color: #FFFFFF;
             border: 1px solid #E2E8F0;
-            border-left: 4px solid #4F46E5;
-            border-radius: 8px;
-            padding: 1rem 1.25rem;
-            margin-bottom: 0.75rem;
+            border-top: 3px solid #4F46E5;
+            border-radius: 12px;
+            padding: 1.1rem 1.25rem;
+            margin-bottom: 0.85rem;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
         }
         .feature-title {
             color: #0F172A;
             font-weight: 600;
-            font-size: 1rem;
-            margin-bottom: 0.25rem;
+            font-size: 1.02rem;
+            margin-bottom: 0.3rem;
         }
         .feature-desc {
             color: #475569;
             font-size: 0.9rem;
             margin: 0;
-        }
-        .badge-planned {
-            display: inline-block;
-            background-color: #EEF2FF;
-            color: #4338CA;
-            font-size: 0.75rem;
-            font-weight: 600;
-            padding: 0.15rem 0.5rem;
-            border-radius: 999px;
-            margin-left: 0.4rem;
+            line-height: 1.45;
         }
         .rec-card {
             background-color: #FFFFFF;
             border: 1px solid #E2E8F0;
+            border-left: 4px solid #4F46E5;
             border-radius: 10px;
             padding: 1rem 1.2rem;
             margin-bottom: 0.75rem;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+        }
+        .kpi-card {
+            background-color: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            padding: 0.95rem 1.1rem;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        }
+        .kpi-label {
+            color: #64748B;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            margin-bottom: 0.2rem;
+        }
+        .kpi-value {
+            color: #0F172A;
+            font-size: 1.45rem;
+            font-weight: 700;
+            margin: 0;
+        }
+        .kpi-note {
+            color: #475569;
+            font-size: 0.8rem;
+            margin-top: 0.2rem;
+        }
+        .pill {
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.16rem 0.55rem;
+            border-radius: 999px;
+            margin-right: 0.35rem;
+        }
+        .pill-indigo { background: #EEF2FF; color: #4338CA; }
+        .pill-teal { background: #CCFBF1; color: #0F766E; }
+        .pill-amber { background: #FEF3C7; color: #B45309; }
+        .pill-rose { background: #FFE4E6; color: #BE123C; }
+        .pill-slate { background: #F1F5F9; color: #475569; }
+        .auth-card {
+            background-color: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 14px;
+            padding: 1.5rem 1.75rem;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+            margin-bottom: 1rem;
         }
         </style>
         """,
@@ -131,7 +177,7 @@ def inject_theme_css() -> None:
 
 
 def init_session_state() -> None:
-    """Initialize authentication, navigation, and assessment keys in session state."""
+    """Initialize authentication, navigation, and workspace keys in session state."""
     defaults: dict[str, Any] = {
         "access_token": None,
         "current_student": None,
@@ -148,6 +194,8 @@ def init_session_state() -> None:
         "practice_answers": {},
         "last_practice_result": None,
         "selected_plan_id": None,
+        "mentor_summary_cache": None,
+        "tutor_is_generating": False,
     }
     for key, value in defaults.items():
         if key not in st.session_state:
@@ -166,7 +214,7 @@ def set_auth_session(token: str, student: dict[str, Any]) -> None:
 
 
 def clear_auth_session(notice: str | None = None) -> None:
-    """Clear active authentication and transient assessment state after logout or expiry."""
+    """Clear active authentication and transient workflow state after logout or expiry."""
     st.session_state["access_token"] = None
     st.session_state["current_student"] = None
     st.session_state["active_assessment"] = None
@@ -180,6 +228,8 @@ def clear_auth_session(notice: str | None = None) -> None:
     st.session_state["practice_answers"] = {}
     st.session_state["last_practice_result"] = None
     st.session_state["selected_plan_id"] = None
+    st.session_state["mentor_summary_cache"] = None
+    st.session_state["tutor_is_generating"] = False
     if notice:
         st.session_state["auth_notice"] = notice
 
@@ -220,48 +270,35 @@ def handle_api_auth_error(resp: dict[str, Any]) -> bool:
 
 
 def render_connectivity_panel() -> None:
-    """Render live FastAPI and PostgreSQL connectivity status cards (Phase 0)."""
-    header_col, refresh_col = st.columns([5, 1])
-    with header_col:
-        st.subheader("System Connectivity")
-    with refresh_col:
-        st.button("Refresh Status", use_container_width=True, key="refresh_connectivity_btn")
-
-    backend_health = fetch_endpoint("/health")
-    db_health = (
-        fetch_endpoint("/health/database")
-        if backend_health["reachable"]
-        else {
-            "reachable": False,
-            "ok": False,
-            "status_code": None,
-            "data": {},
-            "error": "Skipped because the FastAPI backend is not reachable.",
-        }
-    )
-
-    col_api, col_db = st.columns(2)
-    with col_api:
-        st.markdown("#### FastAPI Backend")
-        if backend_health["reachable"] and backend_health["ok"]:
-            app_label = backend_health["data"].get("application", "AI Learning Companion")
-            st.success(f"Connected — `{app_label}` responded with HTTP {backend_health['status_code']}.")
-        elif backend_health["reachable"]:
-            st.warning(f"Backend responded with HTTP {backend_health['status_code']}.")
-        else:
-            st.error(backend_health["error"] or "Backend unavailable.")
-            st.info(
-                "Start the backend in a terminal:\n\n"
-                "`scripts\\start_backend.ps1` or `.venv\\Scripts\\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000`"
-            )
-
-    with col_db:
-        st.markdown("#### PostgreSQL Database")
-        if not backend_health["reachable"]:
-            st.warning("Status unknown — start the FastAPI backend to verify PostgreSQL connectivity.")
-        elif db_health["reachable"] and db_health["ok"]:
-            detail = db_health["data"].get("detail", "Database connection successful.")
-            st.success(f"Connected — {detail}")
-        else:
-            detail = db_health["data"].get("detail") or db_health["error"] or "Database unavailable."
-            st.error(f"Unavailable (HTTP {db_health['status_code']}) — {detail}")
+    """Render a compact technical status area verifying FastAPI and PostgreSQL health."""
+    with st.expander("System Status", expanded=False):
+        backend_health = fetch_endpoint("/health")
+        db_health = (
+            fetch_endpoint("/health/database")
+            if backend_health["reachable"]
+            else {
+                "reachable": False,
+                "ok": False,
+                "status_code": None,
+                "data": {},
+                "error": "Backend unavailable.",
+            }
+        )
+        col_api, col_db = st.columns(2)
+        with col_api:
+            if backend_health["reachable"] and backend_health["ok"]:
+                app_label = backend_health["data"].get("application", "AI Learning Companion")
+                st.success(f"API Ready — `{app_label}` (HTTP {backend_health['status_code']})")
+            elif backend_health["reachable"]:
+                st.warning(f"API HTTP {backend_health['status_code']}")
+            else:
+                st.error(backend_health["error"] or "Backend unavailable.")
+        with col_db:
+            if not backend_health["reachable"]:
+                st.warning("Database status unavailable while API is offline.")
+            elif db_health["reachable"] and db_health["ok"]:
+                detail = db_health["data"].get("detail", "Database connection successful.")
+                st.success(f"PostgreSQL — {detail}")
+            else:
+                detail = db_health["data"].get("detail") or db_health["error"] or "Database unavailable."
+                st.error(f"Database unavailable — {detail}")

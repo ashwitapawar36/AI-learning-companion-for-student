@@ -1,4 +1,4 @@
-"""Personalized RAG AI Tutor chat workspace powered by FAISS + local Ollama."""
+"""Personalized RAG AI Tutor chat workspace integrated with Adaptive Mentor Strategy."""
 
 import streamlit as st
 
@@ -6,7 +6,9 @@ from frontend.components.chat_components import render_chat_message_item
 from frontend.components.ui_helpers import handle_api_auth_error, navigate_to, require_auth_guard
 from frontend.utils.api_client import (
     ask_tutor,
+    delete_conversation,
     get_conversation_detail,
+    get_mentor_strategy,
     get_subject_topics,
     get_subjects,
     get_tutor_modes,
@@ -60,7 +62,34 @@ def render_ai_tutor_page() -> None:
             navigate_to("My Study Materials")
             st.rerun()
 
-    # Load modes, subjects, docs, and existing conversations
+    # Load mentor strategy seamlessly (non-blocking deterministic endpoint)
+    strat_resp = get_mentor_strategy(token)
+    mentor_strat = strat_resp.get("data") if strat_resp.get("ok") and isinstance(strat_resp.get("data"), dict) else None
+    if mentor_strat:
+        ms_mode = mentor_strat.get("recommended_response_mode")
+        ms_diff = mentor_strat.get("recommended_difficulty")
+        mc1, mc2 = st.columns([4, 1.4])
+        with mc1:
+            st.caption(
+                f"🧭 **Mentor Suggested Strategy:** {mentor_strat.get('strategy_title')} — "
+                f"Mode `{mentor_strat.get('recommended_response_mode_label')}`, Difficulty `{ms_diff}`"
+            )
+        with mc2:
+            if st.button("Apply Mentor Mode", use_container_width=True, key="apply_mentor_strat_btn"):
+                if ms_mode in DEFAULT_RESPONSE_MODE_OPTIONS:
+                    st.session_state["tutor_response_mode_select"] = ms_mode
+                if ms_diff in ("Beginner", "Intermediate", "Advanced"):
+                    st.session_state["tutor_difficulty_select"] = ms_diff
+                st.rerun()
+
+    # Honor one-time suggested mode forwarded from AI Mentor page
+    fwd_mode = st.session_state.pop("mentor_suggested_mode", None)
+    if fwd_mode in DEFAULT_RESPONSE_MODE_OPTIONS:
+        st.session_state["tutor_response_mode_select"] = fwd_mode
+    fwd_diff = st.session_state.pop("mentor_suggested_difficulty", None)
+    if fwd_diff in ("Beginner", "Intermediate", "Advanced"):
+        st.session_state["tutor_difficulty_select"] = fwd_diff
+
     modes_resp = get_tutor_modes(token)
     response_mode_map = dict(DEFAULT_RESPONSE_MODE_OPTIONS)
     if modes_resp.get("ok") and isinstance(modes_resp.get("data"), dict):
@@ -110,6 +139,18 @@ def render_ai_tutor_page() -> None:
             selected_conv_id = conv_options[selected_conv_label]
             st.session_state["active_conversation_id"] = selected_conv_id
 
+            cb1, cb2 = st.columns(2)
+            with cb1:
+                if st.button("New Chat", use_container_width=True, key="tutor_new_chat_btn"):
+                    st.session_state["active_conversation_id"] = None
+                    st.rerun()
+            with cb2:
+                if selected_conv_id is not None and st.button("Delete Chat", use_container_width=True, key="tutor_del_chat_btn"):
+                    del_r = delete_conversation(token, selected_conv_id)
+                    if not handle_api_auth_error(del_r) and del_r.get("ok"):
+                        st.session_state["active_conversation_id"] = None
+                        st.rerun()
+
         with c2:
             answer_mode_label = st.radio(
                 "Answer Grounding Mode",
@@ -125,6 +166,8 @@ def render_ai_tutor_page() -> None:
 
         with c3:
             resp_keys = list(response_mode_map.keys())
+            if st.session_state.get("tutor_response_mode_select") not in resp_keys:
+                st.session_state["tutor_response_mode_select"] = resp_keys[0]
             sel_resp_key = st.selectbox(
                 "Response Style",
                 options=resp_keys,
@@ -195,6 +238,9 @@ def render_ai_tutor_page() -> None:
 
     prompt = st.chat_input("Ask your AI Tutor a question...")
     if prompt:
+        if st.session_state.get("tutor_is_generating"):
+            st.warning("An answer is currently generating. Please wait a moment.")
+            return
         cleaned = prompt.strip()
         if len(cleaned) < 2:
             st.warning("Please enter at least 2 characters.")
@@ -210,8 +256,12 @@ def render_ai_tutor_page() -> None:
             "topic_id": scope_topic_id,
             "document_ids": selected_doc_ids,
         }
-        with st.spinner("Retrieving relevant notes and generating personalized explanation..."):
-            ask_resp = ask_tutor(token, payload)
+        st.session_state["tutor_is_generating"] = True
+        try:
+            with st.spinner("Retrieving relevant notes and generating personalized explanation..."):
+                ask_resp = ask_tutor(token, payload)
+        finally:
+            st.session_state["tutor_is_generating"] = False
         if handle_api_auth_error(ask_resp):
             return
         if ask_resp.get("ok") and isinstance(ask_resp.get("data"), dict):

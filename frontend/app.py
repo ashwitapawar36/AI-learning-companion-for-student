@@ -4,17 +4,17 @@ import importlib
 import streamlit as st
 
 from frontend.components.ui_helpers import (
-    PLANNED_FEATURES,
     clear_auth_session,
     init_session_state,
     inject_theme_css,
     is_authenticated,
     navigate_to,
 )
-from frontend.utils.api_client import DEFAULT_BACKEND_URL, logout_student
+from frontend.utils.api_client import logout_student
 
 _PAGE_RENDERERS: dict[str, tuple[str, str]] = {
     "Dashboard": ("frontend.pages.dashboard_page", "render_dashboard_page"),
+    "AI Mentor": ("frontend.pages.ai_mentor_page", "render_ai_mentor_page"),
     "Login": ("frontend.pages.login_page", "render_login_page"),
     "Register": ("frontend.pages.register_page", "render_register_page"),
     "Profile Management": ("frontend.pages.profile_page", "render_profile_page"),
@@ -43,68 +43,37 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-PLANNED_PAGE_NAMES = [item[0] for item in PLANNED_FEATURES]
-PROTECTED_PAGE_NAMES = {
-    "Profile Management",
-    "Learning Profile",
-    "Take Assessment",
-    "Assessment Results",
-    "Assessment History",
-    "My Performance",
-    "Personalized Recommendations",
-    "My Study Materials",
-    "AI Tutor",
-    "Chat History",
-    "Learning Resources",
-    "Adaptive Practice",
-    "Academic Goals",
-    "My Study Planner",
-    "Revision Schedule",
-    "Study Timer",
-    "Study Progress",
-}
-
 _GROUP_LABELS = {
+    "Dashboard": "Overview · Dashboard",
+    "AI Mentor": "Overview · AI Mentor",
     "AI Tutor": "Learning · AI Tutor",
-    "Chat History": "Learning · Chat History",
     "My Study Materials": "Learning · My Study Materials",
     "Learning Resources": "Learning · Learning Resources",
     "Adaptive Practice": "Learning · Adaptive Practice",
+    "Chat History": "Learning · Chat History",
     "Academic Goals": "Planning · Academic Goals",
     "My Study Planner": "Planning · My Study Planner",
     "Revision Schedule": "Planning · Revision Schedule",
     "Study Timer": "Planning · Study Timer",
     "Take Assessment": "Performance · Take Assessment",
-    "Assessment Results": "Performance · Assessment Results",
-    "Assessment History": "Performance · Assessment History",
     "My Performance": "Performance · My Performance",
+    "Assessment History": "Performance · Assessment History",
+    "Assessment Results": "Performance · Assessment Results",
     "Study Progress": "Performance · Study Progress",
     "Personalized Recommendations": "Performance · Recommendations",
+    "Profile Management": "Account · My Profile",
     "Learning Profile": "Account · Learning Profile",
 }
 
 
-def _render_planned_page(page_name: str) -> None:
-    """Display an auth-aware placeholder for Phase 5 pages."""
-    if not is_authenticated():
-        st.title(page_name)
-        st.warning("Please log in or register to access protected study modules once available.")
-        return
-
-    matched = next((item for item in PLANNED_FEATURES if item[0] == page_name), None)
-    phase_label = matched[1] if matched else "Future Phase"
-    description = matched[2] if matched else "This feature is scheduled for a future phase."
-    st.title(page_name)
-    st.info(f"**Planned Feature ({phase_label}):** This module is scheduled for a future phase.")
-    st.write(description)
-
-
 def _render_sidebar() -> str:
-    """Render authentication-aware grouped sidebar navigation and logout control."""
+    """Render clean, grouped sidebar navigation without development phase clutter."""
     authenticated = is_authenticated()
     if authenticated:
-        active_pages = [
+        nav_options = [
+            # Overview
             "Dashboard",
+            "AI Mentor",
             # Learning
             "AI Tutor",
             "My Study Materials",
@@ -117,9 +86,8 @@ def _render_sidebar() -> str:
             "Revision Schedule",
             "Study Timer",
             # Performance
-            "My Performance",
             "Take Assessment",
-            "Assessment Results",
+            "My Performance",
             "Assessment History",
             "Study Progress",
             "Personalized Recommendations",
@@ -128,73 +96,56 @@ def _render_sidebar() -> str:
             "Learning Profile",
         ]
     else:
-        active_pages = [
-            "Dashboard",
-            "Login",
-            "Register",
-            "AI Tutor",
-            "My Study Materials",
-            "Learning Resources",
-            "Adaptive Practice",
-            "Chat History",
-            "Academic Goals",
-            "My Study Planner",
-            "Revision Schedule",
-            "Study Timer",
-            "My Performance",
-            "Take Assessment",
-            "Assessment History",
-            "Study Progress",
-            "Personalized Recommendations",
-            "Profile Management",
-            "Learning Profile",
-        ]
-
-    all_options = active_pages + PLANNED_PAGE_NAMES
+        nav_options = ["Dashboard", "Login", "Register"]
 
     pending_nav = st.session_state.pop("pending_nav", None)
-    if pending_nav in all_options:
+    if pending_nav in _PAGE_RENDERERS:
         st.session_state["active_page"] = pending_nav
-        st.session_state["nav_radio"] = pending_nav
+        if pending_nav in nav_options:
+            st.session_state["nav_radio"] = pending_nav
 
     current_page = st.session_state.get("active_page", "Dashboard")
-    if current_page not in all_options:
+    if current_page not in _PAGE_RENDERERS:
         current_page = "Dashboard"
         st.session_state["active_page"] = current_page
 
-    if st.session_state.get("nav_radio") not in all_options:
-        st.session_state["nav_radio"] = current_page
+    if st.session_state.get("nav_radio") not in nav_options:
+        st.session_state["nav_radio"] = current_page if current_page in nav_options else "Dashboard"
 
     with st.sidebar:
-        st.title("🎓 Learning Companion")
-        st.caption("Phase 4: Intelligent Study Planner & Adaptive Practice")
+        st.markdown("### 🎓 AI Learning Companion")
+        st.caption("Personalized Study & AI Mentoring")
 
         if authenticated:
             student = st.session_state["current_student"]
             st.success(f"Signed in as **{student.get('full_name', 'Student')}**")
             st.caption(student.get("email", ""))
         else:
-            st.info("Not signed in")
+            st.info("Welcome · Sign in or create an account")
 
         st.divider()
 
         def _format_nav_label(name: str) -> str:
-            if name in PLANNED_PAGE_NAMES:
-                return f"{name} (Planned)"
-            if name == "Profile Management":
-                return "Account · My Profile" if authenticated else "My Profile (Login Required)"
-            display = _GROUP_LABELS.get(name, name)
-            if name in PROTECTED_PAGE_NAMES and not authenticated:
-                return f"{display} (Login Required)"
-            return display
+            if not authenticated:
+                return "Home" if name == "Dashboard" else name
+            return _GROUP_LABELS.get(name, name)
 
         selected_page = st.radio(
             "Navigation",
-            options=all_options,
+            options=nav_options,
             key="nav_radio",
             format_func=_format_nav_label,
+            label_visibility="collapsed",
         )
-        st.session_state["active_page"] = selected_page
+
+        prev_radio = st.session_state.get("_last_nav_radio", selected_page)
+        st.session_state["_last_nav_radio"] = selected_page
+
+        if selected_page != prev_radio or current_page in nav_options:
+            render_page = selected_page
+            st.session_state["active_page"] = selected_page
+        else:
+            render_page = current_page
 
         if authenticated:
             st.divider()
@@ -206,10 +157,7 @@ def _render_sidebar() -> str:
                 navigate_to("Login")
                 st.rerun()
 
-        st.divider()
-        st.caption(f"Backend URL: `{DEFAULT_BACKEND_URL}`")
-
-    return selected_page
+    return render_page
 
 
 def main() -> None:
@@ -218,12 +166,8 @@ def main() -> None:
     inject_theme_css()
     selected_page = _render_sidebar()
 
-    target = _PAGE_RENDERERS.get(selected_page)
-    if target is not None:
-        mod_name, fn_name = target
-        getattr(importlib.import_module(mod_name), fn_name)()
-    else:
-        _render_planned_page(selected_page)
+    mod_name, fn_name = _PAGE_RENDERERS.get(selected_page, _PAGE_RENDERERS["Dashboard"])
+    getattr(importlib.import_module(mod_name), fn_name)()
 
 
 if __name__ == "__main__":

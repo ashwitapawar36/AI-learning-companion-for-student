@@ -227,7 +227,8 @@ def test_unauthenticated_phase3_pages_show_auth_guard() -> None:
         for page_name in ("My Study Materials", "AI Tutor", "Chat History"):
             at = AppTest.from_file(str(APP_PATH), default_timeout=15)
             at.run()
-            at.sidebar.radio[0].set_value(page_name).run()
+            at.session_state["active_page"] = page_name
+            at.run()
             assert len(at.warning) >= 1
             assert "Authentication required" in at.warning[0].value
 
