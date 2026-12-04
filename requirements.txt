@@ -34,3 +34,6 @@ pytz
 numpy
 plotly
 pytest
+argon2-cffi==25.1.0
+pyjwt==2.15.1
+email-validator==2.4.0

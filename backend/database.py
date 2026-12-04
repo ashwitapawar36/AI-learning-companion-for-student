@@ -40,6 +40,14 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
+def init_db(target_engine: Engine | None = None) -> None:
+    """Create missing database tables idempotently without altering existing data."""
+    import backend.models  # noqa: F401  Ensure all ORM models are registered on Base.metadata
+
+    db_engine = target_engine or engine
+    Base.metadata.create_all(bind=db_engine)
+
+
 def check_database_connection(target_engine: Engine | None = None) -> tuple[bool, str]:
     """Execute a lightweight SELECT 1 check against PostgreSQL."""
     db_engine = target_engine or engine

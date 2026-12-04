@@ -68,8 +68,10 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/PROJECT_CONTEXT.md](d
    ```powershell
    Copy-Item .env.example .env
    ```
-2. Open `.env` locally and replace `DB_PASSWORD=replace_with_local_password` with your local `study_app` database password.
-3. Never commit `.env` or share database passwords in chat, logs, or screenshots.
+2. Open `.env` locally and set:
+   - `DB_PASSWORD` to your local `study_app` database password.
+   - `JWT_SECRET_KEY` to a random string of at least 32 characters (for signing local JWT tokens).
+3. Never commit `.env` or share database passwords or JWT secrets in chat, logs, or screenshots.
 
 ## Database Setup (PostgreSQL)
 
@@ -110,6 +112,14 @@ Verify endpoints:
 - Root: `http://127.0.0.1:8000/`
 - Health: `http://127.0.0.1:8000/health`
 - Database Health: `http://127.0.0.1:8000/health/database`
+- Auth & Profile APIs:
+  - `POST /api/auth/register`
+  - `POST /api/auth/login`
+  - `GET /api/auth/me`
+  - `POST /api/auth/logout`
+  - `GET /api/students/profile`
+  - `PUT /api/students/profile`
+  - `GET /api/students/{student_id}`
 - Interactive API Docs: `http://127.0.0.1:8000/docs`
 
 ### Start the Frontend (`http://127.0.0.1:8501`)
@@ -125,9 +135,14 @@ Or directly:
 
 ## Diagnostics and Testing
 
-Run unit tests (uses mocked DB checks):
+Run the complete test suite (Phase 0 unit + PostgreSQL integration + isolated Phase 1 auth/profile/frontend tests):
 ```powershell
-.venv\Scripts\python.exe -m pytest tests/test_phase0.py -v
+.venv\Scripts\python.exe -m pytest tests/ -v
+```
+
+Run only isolated unit and API/UI tests:
+```powershell
+.venv\Scripts\python.exe -m pytest tests/test_phase0.py tests/test_phase1.py tests/test_phase1_frontend.py -v
 ```
 
 Run live PostgreSQL integration tests (requires configured `.env` and PostgreSQL):
@@ -142,11 +157,12 @@ Run the full environment diagnostic script:
 
 ## Current Implementation Status
 
-- **Phase 0 (Current):** Project structure, virtual environment, dependency setup, FastAPI health endpoints (`/`, `/health`, `/health/database`), Streamlit landing dashboard with live connectivity checks, startup/diagnostic scripts, and documentation.
-- **Phases 1–5 (Planned):** Database schema & student profiles, PDF RAG AI Tutor, Practice & Study Planner, Progress Analytics, and Adaptive AI Mentor.
+- **Phase 0 (Completed):** Project structure, virtual environment, dependency setup, FastAPI health endpoints (`/`, `/health`, `/health/database`), Streamlit connectivity checks, startup/diagnostic scripts, and documentation.
+- **Phase 1 (Current — Completed):** Student SQLAlchemy models (`students`, `student_profiles`, `revoked_tokens`), Argon2id password hashing, JWT authentication & persistent logout revocation, protected `/api/auth/*` and `/api/students/*` endpoints with per-student authorization, Streamlit registration/login/dashboard/profile pages, and automated tests.
+- **Phases 2–5 (Planned):** PDF RAG AI Tutor, Practice & Study Planner, Progress Analytics, and Adaptive AI Mentor.
 
 ## Known Limitations
 
-- Phase 0 includes no student schema, RAG pipeline, quizzes, or mentor chat yet.
+- Phase 1 covers student authentication and profile management; RAG document Q&A, quizzes, study planner, analytics, and adaptive mentor features are scheduled for Phases 2–5.
 - Runs locally on CPU (16 GB RAM, Intel UHD Graphics), so LLM inference may take several seconds per prompt.
-- External benchmark datasets (EdNet KT1, ASSISTments 2017) are not downloaded in Phase 0.
+- External benchmark datasets (EdNet KT1, ASSISTments 2017) are not downloaded yet.

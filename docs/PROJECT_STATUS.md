@@ -1,23 +1,27 @@
 # Project Status — AI Learning Companion for Students
 
-- **Current Phase:** Phase 0 — Environment Setup and Project Initialization (Verification Complete)
-- **Completed Phases:** Phase 0 (awaiting final Phase 1 approval)
-- **Next Phase to Implement:** Phase 1 — Database Schema, Student Profiles, and Core CRUD APIs
+- **Current Phase:** Phase 1 — Student Management, Authentication, and Profiles (Complete & Verified)
+- **Completed Phases:** Phase 0, Phase 1
+- **Next Phase to Implement:** Phase 2 — Document Ingestion (PyPDF + BGE + FAISS) and Grounded RAG AI Tutor
 
 ## Working Features
 
-- Python 3.11.9 virtual environment (`.venv`) with verified dependencies (`pip check` clean).
-- PostgreSQL 18.4 connectivity via dedicated `study_app` user to `study_companion` database.
-- Local Ollama (`0.40.20`) running `qwen2.5:3b` on `http://127.0.0.1:11434`.
-- Local `BAAI/bge-small-en-v1.5` CPU embeddings (384-d) + `faiss-cpu` similarity search.
-- FastAPI backend (`backend/main.py`) with `GET /`, `GET /health`, `GET /health/database`, and OpenAPI `/docs`.
-- Streamlit frontend (`frontend/app.py`) on `http://127.0.0.1:8501` with live backend and database status cards plus planned-feature navigation placeholders.
-- Diagnostic and startup scripts in `scripts/`, unit and integration tests in `tests/`.
+- **Phase 0 Foundation:** Python 3.11.9 `.venv`, PostgreSQL 18.4 (`study_companion` via `study_app`), Ollama (`0.40.20`) with `qwen2.5:3b`, `BAAI/bge-small-en-v1.5` + `faiss-cpu`, and FastAPI/Streamlit health checks (`/`, `/health`, `/health/database`).
+- **Database Models (`backend/models/`):** `students`, `student_profiles` (1-to-1 with check constraint and cascade delete), and `revoked_tokens` (persistent JWT logout invalidation).
+- **Authentication & Authorization (`backend/utils/security.py`, `backend/utils/dependencies.py`, `backend/services/auth_service.py`):**
+  - Argon2id password hashing (`argon2-cffi==25.1.0`)
+  - HS256 JWT issuance/validation with `jti`, `sub`, `iat`, `exp` (`pyjwt==2.15.1`)
+  - Persistent logout token revocation via `revoked_tokens`
+  - Strict per-student authorization on `/api/students/{student_id}` (`403 Forbidden` on cross-student access)
+- **API Endpoints (`backend/routers/`):**
+  - `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`
+  - `GET /api/students/profile`, `PUT /api/students/profile`, `GET /api/students/{student_id}`
+- **Streamlit UI (`frontend/`):** Registration page, Login page, Auth-aware Student Dashboard (with Phase 0 connectivity & planned roadmap), and Protected Profile Management page.
+- **Automated Tests (`tests/`):** `19 passed` covering Phase 0 unit + live PostgreSQL checks, Phase 1 isolated auth/profile/authorization/logout API tests, and isolated Streamlit `AppTest` UI tests.
 
 ## Pending Features
 
-- Phase 1: Student/course/session/quiz SQLAlchemy models and core APIs + Streamlit onboarding.
-- Phase 2: PDF ingestion, chunking, FAISS persistence, and RAG AI Tutor.
+- Phase 2: PDF upload, PyPDF extraction, LangChain text splitting, BGE embeddings, FAISS persistence, and RAG AI Tutor chat.
 - Phase 3: Practice quiz generation, grading, and personalized study planner.
 - Phase 4: Learning analytics (`scikit-learn`, `pandas`, `plotly`) and My Progress page.
 - Phase 5: Adaptive AI Mentor combining performance metrics and self-reported student needs.
@@ -38,6 +42,9 @@
 - `OLLAMA_MODEL`: `qwen2.5:3b`
 - `EMBEDDING_MODEL`: `BAAI/bge-small-en-v1.5`
 - `BACKEND_URL`: `http://127.0.0.1:8000`
+- `JWT_ALGORITHM`: `HS256`
+- `JWT_ACCESS_TOKEN_EXPIRE_MINUTES`: `60`
+- `JWT_SECRET_KEY`: configured locally in `.env` (never committed or displayed)
 
 ## Exact Startup Commands
 

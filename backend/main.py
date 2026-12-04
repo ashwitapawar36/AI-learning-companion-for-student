@@ -1,12 +1,15 @@
-"""FastAPI application entry point for Phase 0."""
+"""FastAPI application entry point."""
 
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, status
 from fastapi.responses import JSONResponse
 
 from backend.config import get_settings
-from backend.database import check_database_connection
+from backend.database import check_database_connection, init_db
+from backend.routers import auth_router, students_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -16,11 +19,27 @@ logger = logging.getLogger(__name__)
 
 settings = get_settings()
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    """Initialize database tables idempotently on server startup."""
+    try:
+        init_db()
+        logger.info("Database schema verified on startup.")
+    except Exception as exc:
+        logger.warning("Skipping automatic schema initialization: %s", type(exc).__name__)
+    yield
+
+
 app = FastAPI(
     title=settings.app_name,
-    description="Backend API for the AI Learning Companion for Students (Phase 0 Foundation).",
-    version="0.1.0",
+    description="Backend API for the AI Learning Companion for Students.",
+    version="0.2.0",
+    lifespan=lifespan,
 )
+
+app.include_router(auth_router)
+app.include_router(students_router)
 
 
 @app.get("/", tags=["System"])
