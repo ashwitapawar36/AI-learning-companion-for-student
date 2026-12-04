@@ -12,9 +12,12 @@ from backend.database import check_database_connection, init_db
 from backend.routers import (
     assessments_router,
     auth_router,
+    conversations_router,
+    documents_router,
     learning_router,
     students_router,
     subjects_router,
+    tutor_router,
 )
 
 logging.basicConfig(
@@ -49,6 +52,9 @@ app.include_router(students_router)
 app.include_router(subjects_router)
 app.include_router(assessments_router)
 app.include_router(learning_router)
+app.include_router(documents_router)
+app.include_router(conversations_router)
+app.include_router(tutor_router)
 
 
 @app.get("/", tags=["System"])

@@ -32,7 +32,7 @@ modules = [
     "pydantic", "pydantic_settings", "dotenv", "requests", "httpx",
     "ollama", "langchain", "langchain_core", "langchain_community",
     "langchain_text_splitters", "langchain_ollama", "langchain_huggingface",
-    "sentence_transformers", "faiss", "pypdf", "sklearn", "pandas",
+    "sentence_transformers", "faiss", "pypdf", "docx", "lxml", "sklearn", "pandas",
     "numpy", "plotly", "pytest",
 ]
 failed = []

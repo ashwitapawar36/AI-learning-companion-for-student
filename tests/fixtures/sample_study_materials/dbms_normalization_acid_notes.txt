@@ -1,0 +1,20 @@
+# Database Management Systems: Normalization, ACID Transactions, and Indexing
+
+## 1. Relational Normalization Forms
+Database normalization systematically eliminates data redundancy and update anomalies (insertion, update, and deletion anomalies) by decomposing tables according to functional dependencies.
+
+First Normal Form (1NF) requires atomic column values with no repeating groups or nested arrays inside a single attribute cell. Second Normal Form (2NF) requires that the relation is in 1NF and every non-prime attribute is fully functionally dependent on the entire candidate key, eliminating partial dependencies on composite primary keys.
+
+Third Normal Form (3NF) requires 2NF plus no transitive dependencies between non-prime attributes and candidate keys: non-key columns must depend only on the key, the whole key, and nothing but the key. Boyce-Codd Normal Form (BCNF) strengthens 3NF by requiring that for every non-trivial functional dependency X -> Y, the determinant X must be a superkey.
+
+## 2. ACID Transaction Guarantees
+A database transaction groups multiple SQL operations into an all-or-nothing logical unit of work governed by the ACID properties:
+- Atomicity guarantees that either all operations commit or all partial changes roll back cleanly. Write-ahead logging (WAL) supports rollback and crash recovery.
+- Consistency ensures every committed transaction preserves declared constraints, foreign keys, check rules, and application invariants.
+- Isolation prevents concurrent transactions from corrupting each other's intermediate states, with PostgreSQL defaulting to Read Committed and supporting Repeatable Read and Serializable via MVCC (Multi-Version Concurrency Control).
+- Durability guarantees that once a COMMIT succeeds, changes survive power loss or process crashes because WAL records are flushed safely to non-volatile storage.
+
+## 3. B-Tree Indexes and Query Optimization
+A B-Tree index stores sorted key pointers in a balanced multi-way search tree, reducing lookup complexity from O(N) sequential scans to O(log N) tree traversals. B-Trees accelerate equality lookups (=), range predicates (BETWEEN, <, >), and ORDER BY sorting.
+
+Composite indexes follow the leftmost prefix rule: an index on (student_id, created_at) accelerates filters on student_id alone or (student_id, created_at), whereas queries filtering solely on created_at typically cannot use that composite index effectively. Over-indexing slows INSERT, UPDATE, and DELETE operations because every write must maintain each index entry.

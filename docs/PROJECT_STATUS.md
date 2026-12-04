@@ -1,23 +1,22 @@
 # Project Status — AI Learning Companion for Students
 
-- **Current Phase:** Phase 2 — Student Learning Assessment and Personalization (Complete & Verified)
-- **Completed Phases:** Phase 0, Phase 1, Phase 2
-- **Next Phase to Implement:** Phase 3 — Document Ingestion (PyPDF + BGE + FAISS) and Grounded RAG AI Tutor
+- **Current Phase:** Phase 3 — Document Ingestion, Retrieval-Augmented Generation (RAG) & Personalized AI Tutor (Complete & Verified)
+- **Completed Phases:** Phase 0, Phase 1, Phase 2, Phase 3
+- **Next Phase to Implement:** Phase 4 — Intelligent Study Planner, Personalized Learning Resources & Adaptive Practice
 
 ## Working Features
 
 - **Phase 0 & Phase 1 Foundation:** Python 3.11.9 `.venv`, PostgreSQL 18.4 (`study_companion` via `study_app`), Ollama (`0.40.20`) with `qwen2.5:3b`, `BAAI/bge-small-en-v1.5` + `faiss-cpu`, FastAPI/Streamlit health checks, Argon2id + HS256 JWT auth, persistent logout token revocation, and strict per-student authorization.
-- **Database Migrations (`alembic/`):** Safe, non-destructive `0001_phase2` Alembic migration supporting both existing Phase 1 databases and fresh installations (`students`, `student_profiles` extended with 8 learning fields, `revoked_tokens`, `subjects`, `topics`, `questions`, `assessment_sessions`, `assessment_responses`, `assessment_results`, `learning_recommendations`).
-- **Demonstration Curriculum & Question Bank (`scripts/seed_question_bank.py`):** Idempotently seeds 5 demonstration subjects (`Python Programming`, `Database Management Systems`, `Mathematics`, `Computer Networks`, `Artificial Intelligence`), 15 topics with prerequisites, and 225 validated questions (5 per topic at Beginner, Intermediate, and Advanced).
-- **Assessment Engine (`/api/assessments/*`):** Randomized non-duplicate selection, pre-submit answer concealment, atomic conditional state transition + unique constraint duplicate/concurrent submit prevention (`409 Conflict`), server-side weighted scoring, unanswered handling, and immutable response snapshots preserving historical results.
-- **Personalization & Analytics (`/api/learning/*`):** Extended Learning Profile with completion %, configurable Knowledge Level Analysis (`0-39%` Beginner, `40-69%` Intermediate, `70-89%` Proficient, `90-100%` Advanced), `Provisional` vs `Established` evidence tracking, unassessed topics excluded from weaknesses, rule-based Adaptive Learning & Recommendation Engine (with optional Ollama feedback phrasing and deterministic fallback), and Plotly visualizations.
-- **Automated Tests (`tests/`):** `32 passed` covering Phase 0, Phase 1, Phase 2 backend/migration/security/concurrency/analytics, Streamlit `AppTest` UI flows, and live PostgreSQL integration.
+- **Phase 2 Assessments & Personalization (`alembic` `0001_phase2`):** Extended Learning Profile with completion %, 5 subjects / 15 topics / 225 validated questions (`scripts/seed_question_bank.py`), server-graded diagnostic assessments with immutable response snapshots and concurrent submit protection, configurable Knowledge Level Analysis, rule-based recommendations, and Plotly dashboards.
+- **Phase 3 Study Material Ingestion (`alembic` `0002_phase3`):** Private upload of PDF, DOCX, and TXT study materials (<= 25 MB) with extension/signature/ZIP-bomb guards, student-scoped SHA-256 deduplication, `pypdf`/`python-docx` extraction, academic text normalization, scanned-PDF OCR notice, BGE token-aware chunking (`350` target, `60` overlap, `<= 480` cap), chunk preview, reprocessing, and atomic deletion (disk + DB + FAISS + citation redaction).
+- **Phase 3 Vector Store & Semantic Retrieval:** Per-student isolated `faiss.IndexIDMap2(faiss.IndexFlatIP(384))` persisted atomically with JSON metadata, PostgreSQL recovery & CLI rebuild (`scripts/rebuild_vector_index.py`), scope filtering (all/subject/topic/document(s)), follow-up contextualization, and empirically calibrated similarity gating (`RAG_MIN_SIMILARITY_THRESHOLD=0.58`).
+- **Phase 3 Personalized AI Tutor & Persistent Chat:** Local Ollama `qwen2.5:3b` generation (`120 s` timeout, `BoundedSemaphore(1)`), Study Material Mode (strict RAG with `[S#]` citation validation & abstention gate) vs General AI Tutor Mode, 8 pedagogical response styles, non-PII Phase 2 profile & relevant-topic adaptation, Ollama-unavailable/timeout excerpt fallback, persistent conversations, feedback tracking, and Streamlit `My Study Materials` / `AI Tutor` / `Chat History` pages.
+- **Automated Tests & Benchmark (`tests/` & `scripts/evaluate_rag.py`):** `48` total tests passing (`42` isolated unit/API/security/frontend + `6` live PostgreSQL & migration tests) plus `32`-case RAG evaluation (`96.15%` Hit Rate@5, `100%` abstention, `100%` cross-student isolation).
 
 ## Pending Features
 
-- Phase 3: PDF upload, PyPDF extraction, LangChain text splitting, BGE embeddings, FAISS persistence, and grounded RAG AI Tutor chat.
-- Phase 4: AI-assisted study planning & resource recommendations.
-- Phase 5: Adaptive AI Mentor combining performance trends with self-reported student needs.
+- Phase 4: Academic goals, study availability, deterministic study plan generation & rescheduling, learning resources & RAG recommendations, adaptive practice, spaced repetition, study timer, and reminders.
+- Phase 5: Proactive AI Mentor combining performance trends with self-reported student needs.
 
 ## Unresolved Blockers
 
@@ -33,17 +32,20 @@
 - `DB_USER`: `study_app`
 - `OLLAMA_BASE_URL`: `http://127.0.0.1:11434`
 - `OLLAMA_MODEL`: `qwen2.5:3b`
+- `OLLAMA_TUTOR_TIMEOUT_SECONDS`: `120.0`
 - `EMBEDDING_MODEL`: `BAAI/bge-small-en-v1.5`
+- `RAG_CHUNK_SIZE_TOKENS`: `350` (`RAG_CHUNK_OVERLAP_TOKENS=60`)
+- `RAG_MIN_SIMILARITY_THRESHOLD`: `0.58`
+- `MAX_UPLOAD_SIZE_MB`: `25`
 - `BACKEND_URL`: `http://127.0.0.1:8000`
 - `JWT_ALGORITHM`: `HS256`
 - `JWT_ACCESS_TOKEN_EXPIRE_MINUTES`: `60`
-- Knowledge thresholds: Beginner `<= 39.99%`, Intermediate `<= 69.99%`, Proficient `<= 89.99%`, Advanced `>= 90%`
 
 ## Exact Startup Commands
 
-Backend:
+Backend (single worker required for per-student FAISS lock safety):
 ```powershell
-.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --workers 1
 ```
 
 Frontend:
@@ -51,13 +53,8 @@ Frontend:
 .venv\Scripts\python.exe -m streamlit run frontend/app.py --server.address 127.0.0.1 --server.port 8501
 ```
 
-Migrations & Seeding:
+Migrations & Tests:
 ```powershell
 .venv\Scripts\python.exe -m alembic upgrade head
-.venv\Scripts\python.exe scripts/seed_question_bank.py
-```
-
-Tests:
-```powershell
 .venv\Scripts\python.exe -m pytest tests/ -v
 ```

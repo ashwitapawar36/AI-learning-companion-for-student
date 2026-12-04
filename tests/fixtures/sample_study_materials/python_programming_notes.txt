@@ -1,0 +1,18 @@
+# Python Programming: Object-Oriented Design, Decorators, and Generators
+
+## 1. Object-Oriented Programming Fundamentals
+Python supports object-oriented programming through classes, instances, encapsulation, inheritance, and polymorphism. Every object stores instance state in attributes and exposes behavior through methods. The special initializer method __init__ sets initial instance attributes right after object allocation via __new__.
+
+Encapsulation in Python uses naming conventions rather than strict compiler locks. A single leading underscore such as _balance signals an internal implementation attribute, whereas a double leading underscore such as __secret triggers name mangling to _ClassName__secret to prevent accidental subclass collisions. Properties created with the @property decorator provide controlled getter and setter validation without breaking attribute-access syntax.
+
+Inheritance allows a derived subclass to reuse and extend behavior from a base superclass. When overriding methods, calling super().method_name(...) delegates to the next class in the C3 Method Resolution Order (MRO). Polymorphism arises naturally in Python through duck typing: any object implementing the expected method signature can be used interchangeably regardless of its inheritance hierarchy.
+
+## 2. Decorators and Closures
+A Python decorator is a callable that accepts a function or class as input and returns a modified or wrapped callable. Decorators rely on closures: an inner wrapper function retains access to variables from the enclosing scope even after the outer decorator finishes executing.
+
+When writing custom decorators, applying @functools.wraps(func) to the inner wrapper function preserves the original function's __name__, __doc__, and introspection metadata. Common real-world uses of decorators include authentication checks in FastAPI dependencies, timing instrumentation, caching via @functools.lru_cache, and input validation.
+
+## 3. Iterators, Generators, and Memory Efficiency
+An iterator implements both __iter__() and __next__(), raising StopIteration when exhausted. Writing a generator function using the yield keyword automatically produces a memory-efficient lazy iterator that computes values one item at a time instead of materializing an entire list in RAM.
+
+Generator expressions such as (x * x for x in range(1000000)) evaluate lazily and consume O(1) auxiliary memory, making them ideal for streaming large files or processing paginated database rows cleanly without exhausting memory.

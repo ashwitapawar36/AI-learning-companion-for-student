@@ -37,7 +37,12 @@ data/datasets/*
 !data/datasets/.gitkeep
 data/vector_store/*
 !data/vector_store/.gitkeep
+storage/uploads/
+storage/vector_indexes/
+storage/exports/
 *.faiss
+*.index
+*.pkl
 
 # Model weights and caches
 *.bin

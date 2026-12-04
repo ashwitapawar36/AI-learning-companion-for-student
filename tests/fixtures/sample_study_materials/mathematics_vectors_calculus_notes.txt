@@ -1,0 +1,19 @@
+# Mathematics for Computing: Vectors, Cosine Similarity, Eigenvalues, and Gradients
+
+## 1. Vector Norms, Dot Product, and Cosine Similarity
+In R^n, the Euclidean (L2) norm of a vector v = (v1, v2, ..., vn) is ||v||_2 = sqrt(v1^2 + v2^2 + ... + vn^2). Dividing a non-zero vector by its L2 norm produces a unit vector u = v / ||v||_2 whose length equals 1.
+
+The dot product (inner product) between two vectors a and b is defined algebraically as sum(ai * bi) and geometrically as ||a|| ||b|| cos(theta), where theta is the angle between them. Cosine similarity isolates directional alignment regardless of magnitude:
+cosine_similarity(a, b) = (a . b) / (||a|| ||b||), ranging from -1 (opposite) through 0 (orthogonal) to +1 (identical direction).
+
+When vectors are pre-normalized to unit length (||a|| = ||b|| = 1), cosine similarity simplifies directly to the inner product a . b. This mathematical identity allows vector databases like FAISS IndexFlatIP to compute exact cosine similarity quickly using inner product instructions.
+
+## 2. Eigenvalues and Eigenvectors
+Given an n x n square matrix A, a non-zero vector v is an eigenvector of A with corresponding eigenvalue lambda if A v = lambda v. Geometrically, matrix A stretches or flips v by factor lambda without changing its span direction.
+
+To find eigenvalues, solve the characteristic equation det(A - lambda I) = 0. Eigenvalues and eigenvectors play a foundational role in Principal Component Analysis (PCA), spectral clustering, Markov chain steady states, and analyzing stability of linear dynamical systems.
+
+## 3. Multivariable Gradients and Chain Rule
+For a scalar differentiable function f(x1, x2, ..., xn), the gradient vector grad f points in the direction of steepest ascent of f, containing the partial derivatives [df/dx1, df/dx2, ..., df/dxn]. Conversely, moving opposite the gradient (-eta * grad f) reduces loss during gradient descent optimization, where eta > 0 is the learning rate.
+
+The chain rule computes derivatives of composite functions y = f(g(x)) as dy/dx = (df/dg) * (dg/dx). Automatic differentiation engines such as PyTorch apply the chain rule systematically backward through computation graphs (backpropagation) to update neural network weights efficiently.

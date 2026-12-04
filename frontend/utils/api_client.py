@@ -37,6 +37,7 @@ def api_request(
     token: str | None = None,
     json_body: dict[str, Any] | None = None,
     base_url: str = DEFAULT_BACKEND_URL,
+    timeout: float = REQUEST_TIMEOUT_SECONDS,
 ) -> dict[str, Any]:
     """Send an HTTP request to FastAPI and return a normalized response dictionary."""
     url = f"{base_url.rstrip('/')}/{endpoint.lstrip('/')}"
@@ -50,7 +51,7 @@ def api_request(
             url=url,
             headers=headers,
             json=json_body,
-            timeout=REQUEST_TIMEOUT_SECONDS,
+            timeout=timeout,
         )
         try:
             raw_payload = response.json()
@@ -202,3 +203,164 @@ def get_performance_overview(token: str) -> dict[str, Any]:
 def get_recommendations(token: str) -> dict[str, Any]:
     """Fetch personalized recommendations via GET /api/learning/recommendations."""
     return api_request("GET", "/api/learning/recommendations", token=token)
+
+
+# ---------------------------------------------------------------------------
+# Phase 3: Study Materials, Conversations, AI Tutor, and Feedback API helpers
+# ---------------------------------------------------------------------------
+
+
+def upload_document(
+    token: str,
+    filename: str,
+    file_bytes: bytes,
+    subject_id: int,
+    topic_id: int | None = None,
+    title: str | None = None,
+    base_url: str = DEFAULT_BACKEND_URL,
+) -> dict[str, Any]:
+    """Upload a study material multipart file via POST /api/documents/upload."""
+    url = f"{base_url.rstrip('/')}/api/documents/upload"
+    headers = {"Authorization": f"Bearer {token}"}
+    form_data: dict[str, Any] = {"subject_id": str(subject_id)}
+    if topic_id is not None:
+        form_data["topic_id"] = str(topic_id)
+    if title and title.strip():
+        form_data["title"] = title.strip()
+
+    try:
+        response = requests.post(
+            url,
+            headers=headers,
+            data=form_data,
+            files={"file": (filename, file_bytes)},
+            timeout=60.0,
+        )
+        try:
+            raw_payload = response.json()
+        except ValueError:
+            raw_payload = {"raw": response.text}
+        payload_dict = raw_payload if isinstance(raw_payload, dict) else {"items": raw_payload}
+        error_msg = None if response.ok else _extract_error_detail(payload_dict, response.status_code)
+        return {
+            "reachable": True,
+            "ok": response.ok,
+            "status_code": response.status_code,
+            "data": raw_payload,
+            "error": error_msg,
+        }
+    except requests.ConnectionError:
+        return {
+            "reachable": False,
+            "ok": False,
+            "status_code": None,
+            "data": {},
+            "error": f"Cannot reach backend at {base_url}.",
+        }
+    except requests.Timeout:
+        return {
+            "reachable": False,
+            "ok": False,
+            "status_code": None,
+            "data": {},
+            "error": "Upload and indexing timed out after 60s.",
+        }
+    except requests.RequestException as exc:
+        return {
+            "reachable": False,
+            "ok": False,
+            "status_code": None,
+            "data": {},
+            "error": f"Upload failed: {type(exc).__name__}",
+        }
+
+
+def list_documents(
+    token: str,
+    subject_id: int | None = None,
+    topic_id: int | None = None,
+    status_filter: str | None = None,
+) -> dict[str, Any]:
+    """List uploaded study materials via GET /api/documents."""
+    params: list[str] = []
+    if subject_id is not None:
+        params.append(f"subject_id={subject_id}")
+    if topic_id is not None:
+        params.append(f"topic_id={topic_id}")
+    if status_filter:
+        params.append(f"status_filter={status_filter}")
+    query_str = f"?{'&'.join(params)}" if params else ""
+    return api_request("GET", f"/api/documents{query_str}", token=token)
+
+
+def get_document_preview(token: str, document_id: int, limit: int = 8) -> dict[str, Any]:
+    """Fetch extracted chunk previews via GET /api/documents/{document_id}/preview."""
+    return api_request("GET", f"/api/documents/{document_id}/preview?limit={limit}", token=token)
+
+
+def reprocess_document(token: str, document_id: int) -> dict[str, Any]:
+    """Reprocess a stored document via POST /api/documents/{document_id}/reprocess."""
+    return api_request("POST", f"/api/documents/{document_id}/reprocess", token=token, timeout=60.0)
+
+
+def delete_document(token: str, document_id: int) -> dict[str, Any]:
+    """Delete a study material and redact citations via DELETE /api/documents/{document_id}."""
+    return api_request("DELETE", f"/api/documents/{document_id}", token=token)
+
+
+def get_tutor_status(token: str) -> dict[str, Any]:
+    """Fetch Ollama + RAG index status via GET /api/tutor/status."""
+    return api_request("GET", "/api/tutor/status", token=token)
+
+
+def get_tutor_modes(token: str) -> dict[str, Any]:
+    """Fetch answer/response modes via GET /api/tutor/modes."""
+    return api_request("GET", "/api/tutor/modes", token=token)
+
+
+def ask_tutor(token: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Submit a question to the AI Tutor via POST /api/tutor/ask."""
+    return api_request("POST", "/api/tutor/ask", token=token, json_body=payload, timeout=135.0)
+
+
+def list_conversations(token: str) -> dict[str, Any]:
+    """List student conversations via GET /api/conversations."""
+    return api_request("GET", "/api/conversations", token=token)
+
+
+def create_conversation(token: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Create a conversation via POST /api/conversations."""
+    return api_request("POST", "/api/conversations", token=token, json_body=payload)
+
+
+def get_conversation_detail(token: str, conversation_id: int) -> dict[str, Any]:
+    """Load full conversation turns via GET /api/conversations/{conversation_id}."""
+    return api_request("GET", f"/api/conversations/{conversation_id}", token=token)
+
+
+def update_conversation(token: str, conversation_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+    """Rename or update a conversation via PATCH /api/conversations/{conversation_id}."""
+    return api_request("PATCH", f"/api/conversations/{conversation_id}", token=token, json_body=payload)
+
+
+def delete_conversation(token: str, conversation_id: int) -> dict[str, Any]:
+    """Delete a conversation via DELETE /api/conversations/{conversation_id}."""
+    return api_request("DELETE", f"/api/conversations/{conversation_id}", token=token)
+
+
+def submit_tutor_feedback(
+    token: str,
+    message_id: int,
+    feedback_type: str,
+    comment: str | None = None,
+) -> dict[str, Any]:
+    """Submit feedback on an assistant message via POST /api/tutor/messages/{message_id}/feedback."""
+    body: dict[str, Any] = {"feedback_type": feedback_type}
+    if comment:
+        body["comment"] = comment
+    return api_request("POST", f"/api/tutor/messages/{message_id}/feedback", token=token, json_body=body)
+
+
+def get_tutor_interactions_summary(token: str) -> dict[str, Any]:
+    """Fetch aggregated tutor learning interactions via GET /api/tutor/interactions/summary."""
+    return api_request("GET", "/api/tutor/interactions/summary", token=token)

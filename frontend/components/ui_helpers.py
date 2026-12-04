@@ -53,16 +53,6 @@ PREFERRED_LANGUAGE_OPTIONS = [
 
 PLANNED_FEATURES = [
     (
-        "AI Tutor",
-        "Phase 3",
-        "Personalized academic explanations adapted to your current understanding and learning pace.",
-    ),
-    (
-        "Study Materials",
-        "Phase 3",
-        "Upload textbooks, lecture notes, and PDFs for grounded RAG doubt resolution.",
-    ),
-    (
         "Study Planner",
         "Phase 4",
         "Recommended learning resources and personalized study schedules.",
@@ -156,6 +146,9 @@ def init_session_state() -> None:
         "assessment_answers": {},
         "selected_result_id": None,
         "last_assessment_result": None,
+        "active_conversation_id": None,
+        "preview_document_id": None,
+        "tutor_feedback_sent": {},
     }
     for key, value in defaults.items():
         if key not in st.session_state:
@@ -181,6 +174,9 @@ def clear_auth_session(notice: str | None = None) -> None:
     st.session_state["assessment_answers"] = {}
     st.session_state["selected_result_id"] = None
     st.session_state["last_assessment_result"] = None
+    st.session_state["active_conversation_id"] = None
+    st.session_state["preview_document_id"] = None
+    st.session_state["tutor_feedback_sent"] = {}
     if notice:
         st.session_state["auth_notice"] = notice
 

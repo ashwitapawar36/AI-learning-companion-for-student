@@ -22,6 +22,10 @@ from frontend.utils.api_client import (
     get_learning_profile,
     get_performance_overview,
     get_recommendations,
+    get_tutor_interactions_summary,
+    get_tutor_status,
+    list_conversations,
+    list_documents,
     logout_student,
 )
 
@@ -57,11 +61,19 @@ def render_dashboard_page() -> None:
         perf_resp = get_performance_overview(token)
         rec_resp = get_recommendations(token)
         hist_resp = get_assessment_history(token)
+        docs_resp = list_documents(token)
+        tutor_status_resp = get_tutor_status(token)
+        interactions_resp = get_tutor_interactions_summary(token)
+        conv_resp = list_conversations(token)
 
         lp = lp_resp["data"] if lp_resp.get("ok") and isinstance(lp_resp.get("data"), dict) else {}
         perf = perf_resp["data"] if perf_resp.get("ok") and isinstance(perf_resp.get("data"), dict) else {}
         rec_data = rec_resp["data"] if rec_resp.get("ok") and isinstance(rec_resp.get("data"), dict) else {}
         history = hist_resp["data"] if hist_resp.get("ok") and isinstance(hist_resp.get("data"), list) else []
+        docs_list = (docs_resp.get("data") or {}).get("documents", []) if docs_resp.get("ok") else []
+        tutor_status = tutor_status_resp.get("data") if tutor_status_resp.get("ok") and isinstance(tutor_status_resp.get("data"), dict) else {}
+        interactions = interactions_resp.get("data") if interactions_resp.get("ok") and isinstance(interactions_resp.get("data"), dict) else {}
+        conversations = (conv_resp.get("data") or {}).get("conversations", []) if conv_resp.get("ok") else []
 
         st.markdown(
             f"""
@@ -76,20 +88,28 @@ def render_dashboard_page() -> None:
             unsafe_allow_html=True,
         )
 
-        b1, b2, b3, b4 = st.columns(4)
+        b1, b2, b3, b4, b5, b6 = st.columns(6)
         with b1:
-            if st.button("Take Assessment", type="primary", use_container_width=True):
-                navigate_to("Take Assessment")
+            if st.button("Ask AI Tutor", type="primary", use_container_width=True):
+                navigate_to("AI Tutor")
                 st.rerun()
         with b2:
+            if st.button("Study Materials", use_container_width=True):
+                navigate_to("My Study Materials")
+                st.rerun()
+        with b3:
+            if st.button("Take Assessment", use_container_width=True):
+                navigate_to("Take Assessment")
+                st.rerun()
+        with b4:
             if st.button("Learning Profile", use_container_width=True):
                 navigate_to("Learning Profile")
                 st.rerun()
-        with b3:
+        with b5:
             if st.button("My Profile", use_container_width=True):
                 navigate_to("Profile Management")
                 st.rerun()
-        with b4:
+        with b6:
             if st.button("Logout", use_container_width=True):
                 _handle_logout()
 
@@ -145,6 +165,38 @@ def render_dashboard_page() -> None:
                 "**Language:**",
                 lp.get("preferred_learning_language", profile.get("preferred_learning_language", "English")),
             )
+
+        st.divider()
+        st.subheader("Study Materials & AI Tutor Overview")
+        t1, t2, t3, t4 = st.columns(4)
+        indexed_count = sum(1 for d in docs_list if d.get("status") == "Indexed")
+        total_chunks = tutor_status.get("indexed_chunks_count", 0)
+        ollama_ready = bool(tutor_status.get("ollama_available") and tutor_status.get("model_available"))
+        t1.metric("Study Documents", f"{indexed_count} / {len(docs_list)} Indexed")
+        t2.metric("Vector Chunks Ready", total_chunks)
+        t3.metric("AI Tutor Interactions", interactions.get("total_interactions", 0))
+        t4.metric(
+            "Local Ollama Tutor",
+            "Online" if ollama_ready else "Offline",
+            delta=tutor_status.get("model_configured", "qwen2.5:3b"),
+        )
+
+        tut_col1, tut_col2 = st.columns(2)
+        with tut_col1:
+            recent_topics = interactions.get("recent_topics") or []
+            st.markdown("#### Recent Tutor Study Topics")
+            if recent_topics:
+                for topic_lbl in recent_topics[:4]:
+                    st.write(f"- {topic_lbl}")
+            else:
+                st.caption("No AI Tutor questions asked yet. Upload notes and start asking doubts!")
+        with tut_col2:
+            st.markdown("#### Recent Tutor Conversations")
+            if conversations:
+                for conv in conversations[:3]:
+                    st.write(f"- **#{conv['id']}** {conv['title']} ({conv.get('message_count', 0)} msgs)")
+            else:
+                st.caption("No saved conversations yet.")
 
         st.divider()
         st.subheader("Learning Performance & Knowledge Insights")
@@ -228,7 +280,7 @@ def render_dashboard_page() -> None:
 
     st.divider()
     st.subheader("Planned Features Roadmap")
-    st.caption("Phases 0–2 are active (Accounts, Profiles, Assessments, Analytics & Recommendations). Upcoming modules are listed below.")
+    st.caption("Phases 0–3 are active (Accounts, Profiles, Assessments, Analytics, Study Materials RAG & AI Tutor). Upcoming modules are listed below.")
 
     left_col, right_col = st.columns(2)
     for idx, (title, phase_label, description) in enumerate(PLANNED_FEATURES):

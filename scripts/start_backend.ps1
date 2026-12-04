@@ -20,4 +20,4 @@ if ($Existing) {
 }
 
 Write-Host "Starting FastAPI backend at http://127.0.0.1:$Port ..." -ForegroundColor Cyan
-& $VenvPython -m uvicorn backend.main:app --host 127.0.0.1 --port $Port
+& $VenvPython -m uvicorn backend.main:app --host 127.0.0.1 --port $Port --workers 1

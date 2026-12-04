@@ -21,7 +21,7 @@ A local-first AI-powered learning companion designed to help undergraduate stude
 | **Config & Validation** | Pydantic + Pydantic Settings + python-dotenv |
 | **Local LLM** | Ollama (`qwen2.5:3b`) |
 | **Embeddings & Vector Search** | `BAAI/bge-small-en-v1.5` (Sentence Transformers) + FAISS CPU |
-| **RAG & Document Parsing** | LangChain + PyPDF |
+| **RAG & Document Parsing** | `pypdf`, `python-docx`, `lxml`, Custom Token-Aware Chunker |
 | **Analytics & Charts** | Scikit-learn, Pandas, NumPy, Plotly |
 | **Testing & VCS** | Pytest, Git, GitHub |
 
@@ -110,9 +110,9 @@ Using the helper script:
 ```powershell
 .\scripts\start_backend.ps1
 ```
-Or directly (works even if PowerShell script execution is restricted):
+Or directly (single worker preserves per-student FAISS thread safety):
 ```powershell
-.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --workers 1
 ```
 
 Verify endpoints:
@@ -128,6 +128,10 @@ Verify endpoints:
   - `POST /api/assessments/start`, `GET /api/assessments/history`, `GET /api/assessments/{assessment_id}`, `POST /api/assessments/{assessment_id}/submit`, `GET /api/assessments/{assessment_id}/results`
   - `GET /api/learning/performance`, `GET /api/learning/performance/subjects`, `GET /api/learning/performance/topics`
   - `GET /api/learning/recommendations`
+- Phase 3 Document Ingestion, RAG & Personalized AI Tutor APIs:
+  - `POST /api/documents/upload`, `GET /api/documents`, `GET /api/documents/{document_id}`, `GET /api/documents/{document_id}/status`, `GET /api/documents/{document_id}/preview`, `POST /api/documents/{document_id}/reprocess`, `DELETE /api/documents/{document_id}`
+  - `GET /api/conversations`, `POST /api/conversations`, `GET /api/conversations/{conversation_id}`, `PATCH /api/conversations/{conversation_id}`, `DELETE /api/conversations/{conversation_id}`, `GET /api/conversations/{conversation_id}/messages`
+  - `GET /api/tutor/status`, `GET /api/tutor/modes`, `POST /api/tutor/ask`, `POST /api/tutor/messages/{message_id}/feedback`, `GET /api/tutor/interactions/summary`
 - Interactive API Docs: `http://127.0.0.1:8000/docs`
 
 ### Start the Frontend (`http://127.0.0.1:8501`)
@@ -158,6 +162,12 @@ Run live PostgreSQL integration tests (requires configured `.env` and PostgreSQL
 .venv\Scripts\python.exe -m pytest tests/test_db_integration.py -v
 ```
 
+Run the RAG evaluation benchmark and rebuild per-student vector indexes if needed:
+```powershell
+.venv\Scripts\python.exe scripts/evaluate_rag.py --with-llm
+.venv\Scripts\python.exe scripts/rebuild_vector_index.py
+```
+
 Run the full environment diagnostic script:
 ```powershell
 .\scripts\check_environment.ps1
@@ -167,11 +177,13 @@ Run the full environment diagnostic script:
 
 - **Phase 0 (Completed):** Project structure, virtual environment, dependency setup, FastAPI health endpoints (`/`, `/health`, `/health/database`), Streamlit connectivity checks, startup/diagnostic scripts, and documentation.
 - **Phase 1 (Completed):** Student SQLAlchemy models (`students`, `student_profiles`, `revoked_tokens`), Argon2id password hashing, JWT authentication & persistent logout revocation, protected `/api/auth/*` and `/api/students/*` endpoints, Streamlit registration/login/dashboard/profile pages, and automated tests.
-- **Phase 2 (Current — Completed):** Alembic schema migrations, extended Learning Profile with completion tracking, 5 demonstration subjects / 15 topics / 225 validated questions (`scripts/seed_question_bank.py`), server-graded diagnostic Assessment Engine with immutable response snapshots and concurrent submission protection, configurable Knowledge Level Analysis, rule-based Adaptive Learning & Recommendation Engine (with optional Ollama `qwen2.5:3b` feedback phrasing and deterministic fallback), Plotly performance dashboards, and 32 passing tests.
-- **Phases 3–5 (Planned):** PDF RAG AI Tutor, AI Study Planner, and Adaptive AI Mentor.
+- **Phase 2 (Completed):** Alembic schema migrations (`0001_phase2`), extended Learning Profile with completion tracking, 5 demonstration subjects / 15 topics / 225 validated questions (`scripts/seed_question_bank.py`), server-graded diagnostic Assessment Engine with immutable response snapshots and concurrent submission protection, configurable Knowledge Level Analysis, rule-based Adaptive Learning & Recommendation Engine, and Plotly performance dashboards.
+- **Phase 3 (Current — Completed):** Alembic migration (`0002_phase3`), private PDF/DOCX/TXT ingestion with ZIP-bomb & file-signature checks, SHA-256 deduplication, BGE token-bounded chunking (`350` target, `<= 480`), per-student isolated FAISS `IndexIDMap2(IndexFlatIP(384))` persisted with JSON metadata, scope-aware retrieval, injection-resistant RAG Personalized AI Tutor via local Ollama `qwen2.5:3b` (Study Material vs General AI modes, 8 pedagogical response modes, `[S#]` citation validation & redaction on delete, graceful fallbacks), persistent conversations & feedback, Streamlit `My Study Materials` / `AI Tutor` / `Chat History` pages, RAG benchmark (`scripts/evaluate_rag.py`), and 48 passing automated tests.
+- **Phases 4–5 (Planned):** Intelligent Study Planner & Adaptive Learning Resources (Phase 4) and Proactive AI Mentor (Phase 5).
 
 ## Known Limitations
 
-- Phase 2 does not yet include PDF ingestion, FAISS document RAG retrieval, or conversational AI Tutor chat (scheduled for Phase 3+).
-- Runs locally on CPU (16 GB RAM, Intel UHD Graphics), so optional Ollama feedback phrasing respects a short timeout and falls back gracefully to deterministic feedback if busy.
-- External benchmark datasets (EdNet KT1, ASSISTments 2017) are not downloaded yet.
+- `BAAI/bge-small-en-v1.5` is English-optimized; non-English study notes have lower retrieval precision.
+- Scanned image-only PDFs without embedded text layers fail cleanly with an OCR notice (OCR is not enabled in Phase 3).
+- Local CPU LLM generation via `qwen2.5:3b` typically takes `~26–73 s` per turn depending on prompt/response length (`120 s` tutor timeout configured).
+- Runs intentionally as a single Uvicorn worker (`--workers 1`) to preserve in-process per-student FAISS lock synchronization.

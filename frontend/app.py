@@ -13,6 +13,8 @@ from frontend.components.ui_helpers import (
 from frontend.pages.assessment_history_page import render_assessment_history_page
 from frontend.pages.assessment_page import render_assessment_page
 from frontend.pages.assessment_results_page import render_assessment_results_page
+from frontend.pages.ai_tutor_page import render_ai_tutor_page
+from frontend.pages.chat_history_page import render_chat_history_page
 from frontend.pages.dashboard_page import render_dashboard_page
 from frontend.pages.learning_profile_page import render_learning_profile_page
 from frontend.pages.login_page import render_login_page
@@ -20,6 +22,7 @@ from frontend.pages.performance_page import render_performance_page
 from frontend.pages.profile_page import render_profile_page
 from frontend.pages.recommendations_page import render_recommendations_page
 from frontend.pages.register_page import render_register_page
+from frontend.pages.study_materials_page import render_study_materials_page
 from frontend.utils.api_client import DEFAULT_BACKEND_URL, logout_student
 
 st.set_page_config(
@@ -38,6 +41,9 @@ PROTECTED_PAGE_NAMES = {
     "Assessment History",
     "My Performance",
     "Personalized Recommendations",
+    "My Study Materials",
+    "AI Tutor",
+    "Chat History",
 }
 
 
@@ -69,6 +75,9 @@ def _render_sidebar() -> str:
             "Assessment History",
             "My Performance",
             "Personalized Recommendations",
+            "My Study Materials",
+            "AI Tutor",
+            "Chat History",
         ]
     else:
         active_pages = [
@@ -81,6 +90,9 @@ def _render_sidebar() -> str:
             "Assessment History",
             "My Performance",
             "Personalized Recommendations",
+            "My Study Materials",
+            "AI Tutor",
+            "Chat History",
         ]
 
     all_options = active_pages + PLANNED_PAGE_NAMES
@@ -100,7 +112,7 @@ def _render_sidebar() -> str:
 
     with st.sidebar:
         st.title("🎓 Learning Companion")
-        st.caption("Phase 2: Assessment & Personalization")
+        st.caption("Phase 3: RAG & Personalized AI Tutor")
 
         if authenticated:
             student = st.session_state["current_student"]
@@ -170,6 +182,12 @@ def main() -> None:
         render_performance_page()
     elif selected_page == "Personalized Recommendations":
         render_recommendations_page()
+    elif selected_page == "My Study Materials":
+        render_study_materials_page()
+    elif selected_page == "AI Tutor":
+        render_ai_tutor_page()
+    elif selected_page == "Chat History":
+        render_chat_history_page()
     else:
         _render_planned_page(selected_page)
 

@@ -1,0 +1,19 @@
+# Computer Networks: TCP/IP Architecture, Three-Way Handshake, and HTTP Security
+
+## 1. OSI vs TCP/IP Layered Model
+Computer networks organize communication protocols into modular layers so changes at one layer do not require rewriting other layers. The TCP/IP suite centers on four practical layers: Application (HTTP, DNS, SMTP), Transport (TCP, UDP), Internet (IPv4, IPv6, ICMP), and Link/Network Access (Ethernet, Wi-Fi frames).
+
+At the Network/Internet layer, IP provides best-effort, connectionless packet routing across autonomous networks using destination IP addresses and routing tables. Because IP makes no delivery or ordering guarantees, reliable applications delegate reliability to TCP at the Transport layer.
+
+## 2. TCP Reliability, Three-Way Handshake, and Congestion Control
+Transmission Control Protocol (TCP) establishes a reliable, ordered, byte-stream connection between client and server using a three-way handshake:
+1. Client sends a SYN packet carrying its initial sequence number (ISN = x).
+2. Server responds with SYN-ACK, acknowledging x + 1 and sending its own initial sequence number (ISN = y).
+3. Client transmits an ACK acknowledging y + 1, transitioning both endpoints to ESTABLISHED.
+
+TCP guarantees reliability via sequence numbers, cumulative acknowledgments (ACKs), checksums, and retransmission timers. Flow control prevents a fast sender from overwhelming a slower receiver's buffer using the receiver's advertised window size (rwnd). Congestion control avoids collapsing intermediate network routers through Slow Start (exponential growth per RTT up to ssthresh), Congestion Avoidance (linear additive increase), and Fast Retransmit / Fast Recovery triggered by three duplicate ACKs.
+
+In contrast, UDP (User Datagram Protocol) skips handshakes and retransmissions, offering lower latency and minimal header overhead (8 bytes) for DNS lookups, real-time audio/video streaming, and online gaming.
+
+## 3. DNS Resolution and TLS Protection
+The Domain Name System (DNS) translates human-readable hostnames like api.example.edu into routable IP addresses via hierarchical caching resolvers (recursive resolver -> root -> TLD -> authoritative nameserver). Transport Layer Security (TLS) encrypts application payloads over TCP, providing confidentiality, integrity verification via authenticated encryption, and server identity verification through X.509 digital certificates.

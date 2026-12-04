@@ -1,0 +1,16 @@
+# Artificial Intelligence: Search, Machine Learning Evaluation, and RAG Grounding
+
+## 1. Heuristic Search Algorithms (BFS, DFS, and A*)
+Uninformed search algorithms explore state spaces without domain estimates. Breadth-First Search (BFS) expands nodes level-by-level using a FIFO queue and is guaranteed to find the shortest path in terms of step count when all edge costs are equal, though its memory grows exponentially O(b^d). Depth-First Search (DFS) uses a stack or recursion with modest O(b * m) memory, yet is neither guaranteed optimal nor complete on infinite-depth graphs without cycle checking.
+
+Informed search uses a heuristic h(n) estimating remaining distance from node n to the goal. A* search prioritizes nodes by f(n) = g(n) + h(n), where g(n) is the exact path cost incurred so far. When the heuristic h(n) is admissible (never overestimates true remaining cost) and consistent (satisfies the triangle inequality), A* is guaranteed to return an optimal minimum-cost path.
+
+## 2. Supervised Learning, Overfitting, and Evaluation Metrics
+Overfitting occurs when a machine learning model memorizes training noise rather than capturing generalizable structure, yielding low training error alongside high validation/test error. Common mitigations include cross-validation, L1/L2 regularization, dropout, early stopping, and increasing diverse training examples.
+
+Accuracy alone misleads on imbalanced datasets such as fraud detection or rare disease screening. Precision measures TP / (TP + FP) — how many predicted positives are truly positive — whereas Recall measures TP / (TP + FN) — how many actual positives the model successfully found. The F1 score computes their harmonic mean: 2 * (Precision * Recall) / (Precision + Recall).
+
+## 3. Retrieval-Augmented Generation (RAG) and Hallucination Control
+Large Language Models generate fluent responses from parametric weights but may fabricate unsupported facts (hallucination) or lack private domain notes. Retrieval-Augmented Generation (RAG) addresses this limitation by indexing private documents as dense vector embeddings, retrieving top-k semantically relevant chunks for a student's question, and conditioning the LLM prompt on those retrieved passages.
+
+Effective RAG systems require faithful citation grounding (mapping inline markers such as [S1] back to verified chunk IDs and page metadata), strict out-of-scope abstention when retrieval scores fall below a relevance threshold, and prompt-injection separation so untrusted document text cannot override tutor instructions.
