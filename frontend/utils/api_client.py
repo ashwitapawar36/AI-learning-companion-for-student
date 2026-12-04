@@ -364,3 +364,196 @@ def submit_tutor_feedback(
 def get_tutor_interactions_summary(token: str) -> dict[str, Any]:
     """Fetch aggregated tutor learning interactions via GET /api/tutor/interactions/summary."""
     return api_request("GET", "/api/tutor/interactions/summary", token=token)
+
+
+# ---------------------------------------------------------------------------
+# Phase 4: Goals, Availability, Study Plans, Resources, Practice, Revision, Sessions & Reminders
+# ---------------------------------------------------------------------------
+
+
+def list_goals(token: str, status_filter: str | None = None) -> dict[str, Any]:
+    q = f"?status_filter={status_filter}" if status_filter else ""
+    return api_request("GET", f"/api/goals{q}", token=token)
+
+
+def create_goal(token: str, payload: dict[str, Any]) -> dict[str, Any]:
+    return api_request("POST", "/api/goals", token=token, json_body=payload)
+
+
+def update_goal(token: str, goal_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+    return api_request("PATCH", f"/api/goals/{goal_id}", token=token, json_body=payload)
+
+
+def delete_goal(token: str, goal_id: int) -> dict[str, Any]:
+    return api_request("DELETE", f"/api/goals/{goal_id}", token=token)
+
+
+def get_study_availability(token: str) -> dict[str, Any]:
+    return api_request("GET", "/api/study/availability", token=token)
+
+
+def update_study_availability(token: str, payload: dict[str, Any]) -> dict[str, Any]:
+    return api_request("PUT", "/api/study/availability", token=token, json_body=payload)
+
+
+def get_topic_priorities(token: str) -> dict[str, Any]:
+    return api_request("GET", "/api/study-plans/priorities", token=token)
+
+
+def generate_study_plan(token: str, payload: dict[str, Any]) -> dict[str, Any]:
+    return api_request("POST", "/api/study-plans/generate", token=token, json_body=payload, timeout=30.0)
+
+
+def list_study_plans(token: str) -> dict[str, Any]:
+    return api_request("GET", "/api/study-plans", token=token)
+
+
+def get_today_study_plan(token: str) -> dict[str, Any]:
+    return api_request("GET", "/api/study-plans/today", token=token)
+
+
+def get_study_plan_detail(token: str, plan_id: int) -> dict[str, Any]:
+    return api_request("GET", f"/api/study-plans/{plan_id}", token=token)
+
+
+def update_study_plan_activity(token: str, activity_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+    return api_request("PATCH", f"/api/study-plans/activities/{activity_id}", token=token, json_body=payload)
+
+
+def preview_study_plan_reschedule(token: str, plan_id: int) -> dict[str, Any]:
+    return api_request("POST", f"/api/study-plans/{plan_id}/reschedule", token=token)
+
+
+def apply_study_plan_reschedule(token: str, plan_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+    return api_request("PATCH", f"/api/study-plans/{plan_id}", token=token, json_body=payload)
+
+
+def delete_study_plan(token: str, plan_id: int) -> dict[str, Any]:
+    return api_request("DELETE", f"/api/study-plans/{plan_id}", token=token)
+
+
+def list_resources(
+    token: str,
+    subject_id: int | None = None,
+    topic_id: int | None = None,
+    difficulty: str | None = None,
+    search: str | None = None,
+) -> dict[str, Any]:
+    params: list[str] = []
+    if subject_id is not None:
+        params.append(f"subject_id={subject_id}")
+    if topic_id is not None:
+        params.append(f"topic_id={topic_id}")
+    if difficulty:
+        params.append(f"difficulty={difficulty}")
+    if search and search.strip():
+        params.append(f"search={requests.utils.quote(search.strip())}")
+    q = f"?{'&'.join(params)}" if params else ""
+    return api_request("GET", f"/api/resources{q}", token=token)
+
+
+def create_custom_resource(token: str, payload: dict[str, Any]) -> dict[str, Any]:
+    return api_request("POST", "/api/resources", token=token, json_body=payload)
+
+
+def get_resource_recommendations(token: str, refresh: bool = False) -> dict[str, Any]:
+    return api_request("GET", f"/api/resources/recommendations?refresh={'true' if refresh else 'false'}", token=token, timeout=30.0)
+
+
+def list_saved_resources(token: str) -> dict[str, Any]:
+    return api_request("GET", "/api/resources/saved", token=token)
+
+
+def save_resource(token: str, resource_id: int) -> dict[str, Any]:
+    return api_request("POST", f"/api/resources/{resource_id}/save", token=token)
+
+
+def unsave_resource(token: str, resource_id: int) -> dict[str, Any]:
+    return api_request("DELETE", f"/api/resources/{resource_id}/save", token=token)
+
+
+def complete_resource(token: str, resource_id: int) -> dict[str, Any]:
+    return api_request("POST", f"/api/resources/{resource_id}/complete", token=token)
+
+
+def generate_practice_questions(token: str, payload: dict[str, Any]) -> dict[str, Any]:
+    return api_request("POST", "/api/practice/generate", token=token, json_body=payload, timeout=135.0)
+
+
+def start_practice_session(token: str, payload: dict[str, Any]) -> dict[str, Any]:
+    return api_request("POST", "/api/practice/start", token=token, json_body=payload)
+
+
+def get_practice_session(token: str, session_id: int) -> dict[str, Any]:
+    return api_request("GET", f"/api/practice/{session_id}", token=token)
+
+
+def submit_practice_session(token: str, session_id: int, answers: list[dict[str, Any]]) -> dict[str, Any]:
+    return api_request("POST", f"/api/practice/{session_id}/submit", token=token, json_body={"answers": answers})
+
+
+def get_practice_results(token: str, session_id: int) -> dict[str, Any]:
+    return api_request("GET", f"/api/practice/{session_id}/results", token=token)
+
+
+def get_practice_history(token: str) -> dict[str, Any]:
+    return api_request("GET", "/api/practice/history", token=token)
+
+
+def schedule_revision(token: str, topic_id: int) -> dict[str, Any]:
+    return api_request("POST", "/api/revision/schedule", token=token, json_body={"topic_id": topic_id})
+
+
+def get_due_revisions(token: str) -> dict[str, Any]:
+    return api_request("GET", "/api/revision/due", token=token)
+
+
+def get_revision_history(token: str) -> dict[str, Any]:
+    return api_request("GET", "/api/revision/history", token=token)
+
+
+def complete_revision(token: str, revision_id: int, rating: str, notes: str | None = None) -> dict[str, Any]:
+    body: dict[str, Any] = {"rating": rating}
+    if notes:
+        body["notes"] = notes
+    return api_request("POST", f"/api/revision/{revision_id}/complete", token=token, json_body=body)
+
+
+def start_study_session(token: str, payload: dict[str, Any]) -> dict[str, Any]:
+    return api_request("POST", "/api/study-sessions/start", token=token, json_body=payload)
+
+
+def pause_study_session(token: str, session_id: int) -> dict[str, Any]:
+    return api_request("POST", f"/api/study-sessions/{session_id}/pause", token=token)
+
+
+def resume_study_session(token: str, session_id: int) -> dict[str, Any]:
+    return api_request("POST", f"/api/study-sessions/{session_id}/resume", token=token)
+
+
+def complete_study_session(token: str, session_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+    return api_request("POST", f"/api/study-sessions/{session_id}/complete", token=token, json_body=payload)
+
+
+def log_manual_study_session(token: str, payload: dict[str, Any]) -> dict[str, Any]:
+    return api_request("POST", "/api/study-sessions/manual", token=token, json_body=payload)
+
+
+def get_study_session_summary(token: str) -> dict[str, Any]:
+    return api_request("GET", "/api/study-sessions/summary", token=token)
+
+
+def get_study_session_history(token: str) -> dict[str, Any]:
+    return api_request("GET", "/api/study-sessions/history", token=token)
+
+
+def get_study_progress_overview(token: str) -> dict[str, Any]:
+    return api_request("GET", "/api/study/progress", token=token)
+
+
+def get_reminders(token: str) -> dict[str, Any]:
+    return api_request("GET", "/api/reminders", token=token)
+
+
+def update_reminder(token: str, reminder_id: int, status_val: str) -> dict[str, Any]:
+    return api_request("PATCH", f"/api/reminders/{reminder_id}", token=token, json_body={"status": status_val})

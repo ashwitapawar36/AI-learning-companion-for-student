@@ -26,6 +26,12 @@ from frontend.utils.api_client import (
     get_tutor_status,
     list_conversations,
     list_documents,
+    list_goals,
+    get_due_revisions,
+    get_reminders,
+    get_resource_recommendations,
+    get_study_progress_overview,
+    get_today_study_plan,
     logout_student,
 )
 
@@ -65,6 +71,12 @@ def render_dashboard_page() -> None:
         tutor_status_resp = get_tutor_status(token)
         interactions_resp = get_tutor_interactions_summary(token)
         conv_resp = list_conversations(token)
+        today_plan_resp = get_today_study_plan(token)
+        goals_resp = list_goals(token, status_filter="active")
+        rev_due_resp = get_due_revisions(token)
+        progress_resp = get_study_progress_overview(token)
+        rem_resp = get_reminders(token)
+        res_rec_resp = get_resource_recommendations(token, refresh=False)
 
         lp = lp_resp["data"] if lp_resp.get("ok") and isinstance(lp_resp.get("data"), dict) else {}
         perf = perf_resp["data"] if perf_resp.get("ok") and isinstance(perf_resp.get("data"), dict) else {}
@@ -74,6 +86,12 @@ def render_dashboard_page() -> None:
         tutor_status = tutor_status_resp.get("data") if tutor_status_resp.get("ok") and isinstance(tutor_status_resp.get("data"), dict) else {}
         interactions = interactions_resp.get("data") if interactions_resp.get("ok") and isinstance(interactions_resp.get("data"), dict) else {}
         conversations = (conv_resp.get("data") or {}).get("conversations", []) if conv_resp.get("ok") else []
+        today_plan = today_plan_resp.get("data") if today_plan_resp.get("ok") and isinstance(today_plan_resp.get("data"), dict) else {}
+        active_goals_list = (goals_resp.get("data") or {}).get("goals", []) if goals_resp.get("ok") else []
+        rev_due_data = rev_due_resp.get("data") if rev_due_resp.get("ok") and isinstance(rev_due_resp.get("data"), dict) else {}
+        progress_data = progress_resp.get("data") if progress_resp.get("ok") and isinstance(progress_resp.get("data"), dict) else {}
+        rem_data = rem_resp.get("data") if rem_resp.get("ok") and isinstance(rem_resp.get("data"), dict) else {}
+        res_recs = (res_rec_resp.get("data") or {}).get("recommendations", []) if res_rec_resp.get("ok") else []
 
         st.markdown(
             f"""
@@ -165,6 +183,58 @@ def render_dashboard_page() -> None:
                 "**Language:**",
                 lp.get("preferred_learning_language", profile.get("preferred_learning_language", "English")),
             )
+
+        st.divider()
+        st.subheader("Today's Study Plan, Goals, Revisions & In-App Reminders")
+        p1, p2, p3, p4 = st.columns(4)
+        p1.metric(
+            "Today's Study Time",
+            f"{progress_data.get('completed_study_minutes_today', 0)} / {progress_data.get('daily_goal_minutes', daily_goal)} min",
+        )
+        p2.metric(
+            "Weekly Study Target",
+            f"{progress_data.get('completed_study_minutes_week', 0)} / {progress_data.get('weekly_target_minutes', 420)} min",
+        )
+        p3.metric("Active Academic Goals", len(active_goals_list))
+        due_revs_cnt = len(rev_due_data.get("due_today") or []) + len(rev_due_data.get("overdue") or [])
+        p4.metric("Topics Due for Revision", due_revs_cnt)
+
+        dp1, dp2 = st.columns(2)
+        with dp1:
+            st.markdown("#### Today's Scheduled Study Activities")
+            t_acts = today_plan.get("activities") or []
+            if t_acts:
+                for act in t_acts[:4]:
+                    st.write(f"- **[{act['status'].upper()}]** {act['title']} ({act['estimated_minutes']}m)")
+            else:
+                st.caption("No study activities scheduled for today yet. Generate a plan in **My Study Planner**.")
+            if st.button("Open My Study Planner →", key="dash_open_planner"):
+                navigate_to("My Study Planner")
+                st.rerun()
+
+            st.markdown("#### Recommended Learning Resources")
+            if res_recs:
+                for r in res_recs[:2]:
+                    st.write(f"- **{r['title']}** ({r.get('difficulty_level', '')})")
+            else:
+                st.caption("Visit **Learning Resources** to explore curated docs and RAG passages.")
+        with dp2:
+            st.markdown("#### Active In-App Study Reminders")
+            rems = rem_data.get("reminders") or []
+            if rems:
+                for rm in rems[:4]:
+                    tag = "🔴 Overdue" if rm.get("is_overdue") else "🔔 Upcoming"
+                    st.write(f"- {tag}: **{rm['title']}**")
+                st.caption("Reminders are in-app only when active.")
+            else:
+                st.caption("No active reminders right now.")
+
+            st.markdown("#### Active Goals Snapshot")
+            if active_goals_list:
+                for g in active_goals_list[:3]:
+                    st.write(f"- **{g['title']}** — {g.get('progress_percentage', 0.0):.1f}%")
+            else:
+                st.caption("Set goals in **Academic Goals** to track milestones.")
 
         st.divider()
         st.subheader("Study Materials & AI Tutor Overview")
@@ -280,7 +350,7 @@ def render_dashboard_page() -> None:
 
     st.divider()
     st.subheader("Planned Features Roadmap")
-    st.caption("Phases 0–3 are active (Accounts, Profiles, Assessments, Analytics, Study Materials RAG & AI Tutor). Upcoming modules are listed below.")
+    st.caption("Phases 0–4 are active (Accounts, Assessments, Study Materials RAG, AI Tutor, Study Planner, Resources & Practice). Upcoming module is listed below.")
 
     left_col, right_col = st.columns(2)
     for idx, (title, phase_label, description) in enumerate(PLANNED_FEATURES):

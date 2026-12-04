@@ -452,6 +452,9 @@ def delete_student_document(
     file_path = resolve_student_upload_path(storage_root, student.id, doc.storage_filename)
     doc_title = doc.title
 
+    from backend.services.resource_service import scrub_deleted_document_from_phase4
+
+    scrub_deleted_document_from_phase4(db, student.id, doc.id)
     db.delete(doc)
     db.commit()
 

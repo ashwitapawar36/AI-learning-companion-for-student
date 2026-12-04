@@ -53,11 +53,6 @@ PREFERRED_LANGUAGE_OPTIONS = [
 
 PLANNED_FEATURES = [
     (
-        "Study Planner",
-        "Phase 4",
-        "Recommended learning resources and personalized study schedules.",
-    ),
-    (
         "AI Mentor",
         "Phase 5",
         "Proactive mentoring that anticipates learning difficulties and adapts teaching strategies.",
@@ -149,6 +144,10 @@ def init_session_state() -> None:
         "active_conversation_id": None,
         "preview_document_id": None,
         "tutor_feedback_sent": {},
+        "active_practice_session": None,
+        "practice_answers": {},
+        "last_practice_result": None,
+        "selected_plan_id": None,
     }
     for key, value in defaults.items():
         if key not in st.session_state:
@@ -177,6 +176,10 @@ def clear_auth_session(notice: str | None = None) -> None:
     st.session_state["active_conversation_id"] = None
     st.session_state["preview_document_id"] = None
     st.session_state["tutor_feedback_sent"] = {}
+    st.session_state["active_practice_session"] = None
+    st.session_state["practice_answers"] = {}
+    st.session_state["last_practice_result"] = None
+    st.session_state["selected_plan_id"] = None
     if notice:
         st.session_state["auth_notice"] = notice
 

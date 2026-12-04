@@ -238,6 +238,9 @@ def delete_conversation(
     """Delete an owned conversation and cascade messages/citations/feedback."""
     conv = get_owned_conversation(db, student, conversation_id)
     title = conv.title
+    from backend.services.resource_service import scrub_deleted_conversation_from_phase4
+
+    scrub_deleted_conversation_from_phase4(db, student.id, conv.id)
     db.delete(conv)
     db.commit()
     return {"message": f"Deleted conversation '{title}'.", "conversation_id": conversation_id}

@@ -1,5 +1,6 @@
 """Streamlit frontend entry point for the AI Learning Companion."""
 
+import importlib
 import streamlit as st
 
 from frontend.components.ui_helpers import (
@@ -10,20 +11,30 @@ from frontend.components.ui_helpers import (
     is_authenticated,
     navigate_to,
 )
-from frontend.pages.assessment_history_page import render_assessment_history_page
-from frontend.pages.assessment_page import render_assessment_page
-from frontend.pages.assessment_results_page import render_assessment_results_page
-from frontend.pages.ai_tutor_page import render_ai_tutor_page
-from frontend.pages.chat_history_page import render_chat_history_page
-from frontend.pages.dashboard_page import render_dashboard_page
-from frontend.pages.learning_profile_page import render_learning_profile_page
-from frontend.pages.login_page import render_login_page
-from frontend.pages.performance_page import render_performance_page
-from frontend.pages.profile_page import render_profile_page
-from frontend.pages.recommendations_page import render_recommendations_page
-from frontend.pages.register_page import render_register_page
-from frontend.pages.study_materials_page import render_study_materials_page
 from frontend.utils.api_client import DEFAULT_BACKEND_URL, logout_student
+
+_PAGE_RENDERERS: dict[str, tuple[str, str]] = {
+    "Dashboard": ("frontend.pages.dashboard_page", "render_dashboard_page"),
+    "Login": ("frontend.pages.login_page", "render_login_page"),
+    "Register": ("frontend.pages.register_page", "render_register_page"),
+    "Profile Management": ("frontend.pages.profile_page", "render_profile_page"),
+    "Learning Profile": ("frontend.pages.learning_profile_page", "render_learning_profile_page"),
+    "Take Assessment": ("frontend.pages.assessment_page", "render_assessment_page"),
+    "Assessment Results": ("frontend.pages.assessment_results_page", "render_assessment_results_page"),
+    "Assessment History": ("frontend.pages.assessment_history_page", "render_assessment_history_page"),
+    "My Performance": ("frontend.pages.performance_page", "render_performance_page"),
+    "Personalized Recommendations": ("frontend.pages.recommendations_page", "render_recommendations_page"),
+    "My Study Materials": ("frontend.pages.study_materials_page", "render_study_materials_page"),
+    "AI Tutor": ("frontend.pages.ai_tutor_page", "render_ai_tutor_page"),
+    "Chat History": ("frontend.pages.chat_history_page", "render_chat_history_page"),
+    "Academic Goals": ("frontend.pages.academic_goals_page", "render_academic_goals_page"),
+    "My Study Planner": ("frontend.pages.study_planner_page", "render_study_planner_page"),
+    "Learning Resources": ("frontend.pages.learning_resources_page", "render_learning_resources_page"),
+    "Adaptive Practice": ("frontend.pages.adaptive_practice_page", "render_adaptive_practice_page"),
+    "Revision Schedule": ("frontend.pages.revision_schedule_page", "render_revision_schedule_page"),
+    "Study Timer": ("frontend.pages.study_timer_page", "render_study_timer_page"),
+    "Study Progress": ("frontend.pages.study_progress_page", "render_study_progress_page"),
+}
 
 st.set_page_config(
     page_title="AI Learning Companion",
@@ -44,11 +55,37 @@ PROTECTED_PAGE_NAMES = {
     "My Study Materials",
     "AI Tutor",
     "Chat History",
+    "Learning Resources",
+    "Adaptive Practice",
+    "Academic Goals",
+    "My Study Planner",
+    "Revision Schedule",
+    "Study Timer",
+    "Study Progress",
+}
+
+_GROUP_LABELS = {
+    "AI Tutor": "Learning · AI Tutor",
+    "Chat History": "Learning · Chat History",
+    "My Study Materials": "Learning · My Study Materials",
+    "Learning Resources": "Learning · Learning Resources",
+    "Adaptive Practice": "Learning · Adaptive Practice",
+    "Academic Goals": "Planning · Academic Goals",
+    "My Study Planner": "Planning · My Study Planner",
+    "Revision Schedule": "Planning · Revision Schedule",
+    "Study Timer": "Planning · Study Timer",
+    "Take Assessment": "Performance · Take Assessment",
+    "Assessment Results": "Performance · Assessment Results",
+    "Assessment History": "Performance · Assessment History",
+    "My Performance": "Performance · My Performance",
+    "Study Progress": "Performance · Study Progress",
+    "Personalized Recommendations": "Performance · Recommendations",
+    "Learning Profile": "Account · Learning Profile",
 }
 
 
 def _render_planned_page(page_name: str) -> None:
-    """Display an auth-aware placeholder for Phase 3-5 pages."""
+    """Display an auth-aware placeholder for Phase 5 pages."""
     if not is_authenticated():
         st.title(page_name)
         st.warning("Please log in or register to access protected study modules once available.")
@@ -63,36 +100,54 @@ def _render_planned_page(page_name: str) -> None:
 
 
 def _render_sidebar() -> str:
-    """Render authentication-aware sidebar navigation and logout control."""
+    """Render authentication-aware grouped sidebar navigation and logout control."""
     authenticated = is_authenticated()
     if authenticated:
         active_pages = [
             "Dashboard",
-            "Profile Management",
-            "Learning Profile",
+            # Learning
+            "AI Tutor",
+            "My Study Materials",
+            "Learning Resources",
+            "Adaptive Practice",
+            "Chat History",
+            # Planning
+            "Academic Goals",
+            "My Study Planner",
+            "Revision Schedule",
+            "Study Timer",
+            # Performance
+            "My Performance",
             "Take Assessment",
             "Assessment Results",
             "Assessment History",
-            "My Performance",
+            "Study Progress",
             "Personalized Recommendations",
-            "My Study Materials",
-            "AI Tutor",
-            "Chat History",
+            # Account
+            "Profile Management",
+            "Learning Profile",
         ]
     else:
         active_pages = [
             "Dashboard",
             "Login",
             "Register",
-            "Profile Management",
-            "Learning Profile",
+            "AI Tutor",
+            "My Study Materials",
+            "Learning Resources",
+            "Adaptive Practice",
+            "Chat History",
+            "Academic Goals",
+            "My Study Planner",
+            "Revision Schedule",
+            "Study Timer",
+            "My Performance",
             "Take Assessment",
             "Assessment History",
-            "My Performance",
+            "Study Progress",
             "Personalized Recommendations",
-            "My Study Materials",
-            "AI Tutor",
-            "Chat History",
+            "Profile Management",
+            "Learning Profile",
         ]
 
     all_options = active_pages + PLANNED_PAGE_NAMES
@@ -112,7 +167,7 @@ def _render_sidebar() -> str:
 
     with st.sidebar:
         st.title("🎓 Learning Companion")
-        st.caption("Phase 3: RAG & Personalized AI Tutor")
+        st.caption("Phase 4: Intelligent Study Planner & Adaptive Practice")
 
         if authenticated:
             student = st.session_state["current_student"]
@@ -127,10 +182,11 @@ def _render_sidebar() -> str:
             if name in PLANNED_PAGE_NAMES:
                 return f"{name} (Planned)"
             if name == "Profile Management":
-                return "My Profile" if authenticated else "My Profile (Login Required)"
+                return "Account · My Profile" if authenticated else "My Profile (Login Required)"
+            display = _GROUP_LABELS.get(name, name)
             if name in PROTECTED_PAGE_NAMES and not authenticated:
-                return f"{name} (Login Required)"
-            return name
+                return f"{display} (Login Required)"
+            return display
 
         selected_page = st.radio(
             "Navigation",
@@ -162,32 +218,10 @@ def main() -> None:
     inject_theme_css()
     selected_page = _render_sidebar()
 
-    if selected_page == "Dashboard":
-        render_dashboard_page()
-    elif selected_page == "Login":
-        render_login_page()
-    elif selected_page == "Register":
-        render_register_page()
-    elif selected_page == "Profile Management":
-        render_profile_page()
-    elif selected_page == "Learning Profile":
-        render_learning_profile_page()
-    elif selected_page == "Take Assessment":
-        render_assessment_page()
-    elif selected_page == "Assessment Results":
-        render_assessment_results_page()
-    elif selected_page == "Assessment History":
-        render_assessment_history_page()
-    elif selected_page == "My Performance":
-        render_performance_page()
-    elif selected_page == "Personalized Recommendations":
-        render_recommendations_page()
-    elif selected_page == "My Study Materials":
-        render_study_materials_page()
-    elif selected_page == "AI Tutor":
-        render_ai_tutor_page()
-    elif selected_page == "Chat History":
-        render_chat_history_page()
+    target = _PAGE_RENDERERS.get(selected_page)
+    if target is not None:
+        mod_name, fn_name = target
+        getattr(importlib.import_module(mod_name), fn_name)()
     else:
         _render_planned_page(selected_page)
 

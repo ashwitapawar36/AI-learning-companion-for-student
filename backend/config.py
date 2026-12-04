@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -60,6 +61,57 @@ class Settings(BaseSettings):
     min_assessments_for_strong_claim: int = 2
     enable_ollama_feedback: bool = True
     ollama_feedback_timeout_seconds: float = 4.0
+
+    # Phase 4: Intelligent Study Planner, Resources, Practice & Spaced Repetition
+    default_study_plan_days: int = Field(default=7, ge=1, le=30)
+    default_study_session_minutes: int = Field(default=25, ge=10, le=180)
+    default_break_minutes: int = Field(default=5, ge=0, le=60)
+    max_study_plan_days: int = Field(default=30, ge=1, le=90)
+    max_practice_questions: int = Field(default=20, ge=1, le=50)
+
+    priority_knowledge_gap_weight: float = Field(default=0.35, ge=0.0, le=1.0)
+    priority_exam_urgency_weight: float = Field(default=0.25, ge=0.0, le=1.0)
+    priority_goal_relevance_weight: float = Field(default=0.15, ge=0.0, le=1.0)
+    priority_revision_urgency_weight: float = Field(default=0.15, ge=0.0, le=1.0)
+    priority_reported_difficulty_weight: float = Field(default=0.10, ge=0.0, le=1.0)
+
+    revision_intervals_days: str = "1,3,7,14,30"
+    daily_revision_limit: int = Field(default=5, ge=1, le=25)
+    enable_ai_practice_generation: bool = True
+    study_session_abandonment_hours: int = Field(default=4, ge=1, le=24)
+    study_session_heartbeat_grace_minutes: int = Field(default=20, ge=5, le=120)
+
+    @model_validator(mode="after")
+    def _validate_phase4_weights_and_intervals(self) -> "Settings":
+        total = (
+            self.priority_knowledge_gap_weight
+            + self.priority_exam_urgency_weight
+            + self.priority_goal_relevance_weight
+            + self.priority_revision_urgency_weight
+            + self.priority_reported_difficulty_weight
+        )
+        if abs(total - 1.0) > 0.02:
+            raise ValueError(
+                f"Topic priority weights must sum to approximately 1.0 (got {total:.3f})."
+            )
+        parsed = self.parsed_revision_intervals
+        if not parsed or any(parsed[i] >= parsed[i + 1] for i in range(len(parsed) - 1)):
+            raise ValueError("REVISION_INTERVALS_DAYS must be strictly increasing positive integers.")
+        return self
+
+    @property
+    def parsed_revision_intervals(self) -> list[int]:
+        """Parse comma-separated spaced repetition intervals into sorted positive integers."""
+        values: list[int] = []
+        for token in (self.revision_intervals_days or "").split(","):
+            cleaned = token.strip()
+            if not cleaned:
+                continue
+            num = int(cleaned)
+            if num <= 0:
+                raise ValueError("Revision interval days must be > 0.")
+            values.append(num)
+        return values or [1, 3, 7, 14, 30]
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",

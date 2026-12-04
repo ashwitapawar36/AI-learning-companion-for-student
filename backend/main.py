@@ -18,6 +18,13 @@ from backend.routers import (
     students_router,
     subjects_router,
     tutor_router,
+    goals_router,
+    study_plans_router,
+    resources_router,
+    practice_router,
+    revision_router,
+    study_sessions_router,
+    reminders_router,
 )
 
 logging.basicConfig(
@@ -55,6 +62,13 @@ app.include_router(learning_router)
 app.include_router(documents_router)
 app.include_router(conversations_router)
 app.include_router(tutor_router)
+app.include_router(goals_router)
+app.include_router(study_plans_router)
+app.include_router(resources_router)
+app.include_router(practice_router)
+app.include_router(revision_router)
+app.include_router(study_sessions_router)
+app.include_router(reminders_router)
 
 
 @app.get("/", tags=["System"])

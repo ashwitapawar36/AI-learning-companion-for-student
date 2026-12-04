@@ -55,6 +55,49 @@ from backend.schemas.recommendation import (
     RecommendationItemResponse,
     RecommendationsResponse,
 )
+from backend.schemas.goal import (
+    ALLOWED_GOAL_CATEGORIES,
+    ALLOWED_GOAL_PRIORITIES,
+    ALLOWED_GOAL_STATUSES,
+    AcademicGoalCreateRequest,
+    AcademicGoalListResponse,
+    AcademicGoalResponse,
+    AcademicGoalUpdateRequest,
+)
+from backend.schemas.practice import (
+    PracticeAnswerItem,
+    PracticeGenerateRequest,
+    PracticeGenerateResponse,
+    PracticeHistoryItem,
+    PracticeHistoryResponse,
+    PracticeQuestionGeneratedResponse,
+    PracticeQuestionPublic,
+    PracticeQuestionReview,
+    PracticeResultResponse,
+    PracticeSessionResponse,
+    PracticeStartRequest,
+    PracticeSubmitRequest,
+)
+from backend.schemas.reminder import (
+    StudyReminderListResponse,
+    StudyReminderResponse,
+    StudyReminderUpdateRequest,
+)
+from backend.schemas.resource import (
+    LearningResourceCreateRequest,
+    LearningResourceListResponse,
+    LearningResourceResponse,
+    ResourceRecommendationResponse,
+    ResourceRecommendationsListResponse,
+    SavedResourceActionResponse,
+)
+from backend.schemas.revision import (
+    RevisionCompleteRequest,
+    RevisionDashboardResponse,
+    RevisionHistoryResponse,
+    RevisionScheduleCreateRequest,
+    RevisionScheduleResponse,
+)
 from backend.schemas.student import (
     ALLOWED_DIFFICULTIES,
     ALLOWED_LEARNING_PACES,
@@ -63,6 +106,34 @@ from backend.schemas.student import (
     StudentProfileResponse,
     StudentProfileUpdate,
     StudentResponse,
+)
+from backend.schemas.study_plan import (
+    ALLOWED_ACTIVITY_STATUSES,
+    ALLOWED_DAY_CODES,
+    ALLOWED_PLAN_TYPES,
+    ALLOWED_SESSION_WINDOWS,
+    ExamDateItem,
+    RescheduleChangeItem,
+    StudyAvailabilityResponse,
+    StudyAvailabilityUpdateRequest,
+    StudyPlanActivityResponse,
+    StudyPlanActivityUpdateRequest,
+    StudyPlanGenerateRequest,
+    StudyPlanListResponse,
+    StudyPlanRescheduleApplyRequest,
+    StudyPlanReschedulePreviewResponse,
+    StudyPlanResponse,
+    StudyPlanSummaryResponse,
+    TodayStudyPlanResponse,
+    TopicPriorityItem,
+)
+from backend.schemas.study_session import (
+    StudyProgressOverviewResponse,
+    StudySessionCompleteRequest,
+    StudySessionManualRequest,
+    StudySessionResponse,
+    StudySessionStartRequest,
+    StudySessionSummaryResponse,
 )
 from backend.schemas.subject import (
     SubjectSummaryResponse,
