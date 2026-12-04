@@ -1,0 +1,61 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Python cache & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Testing & coverage caches
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local IDE & OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Uploaded documents, datasets, and vector store files
+data/uploads/*
+!data/uploads/.gitkeep
+data/datasets/*
+!data/datasets/.gitkeep
+data/vector_store/*
+!data/vector_store/.gitkeep
+*.faiss
+
+# Model weights and caches
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.gguf
+.cache/
+huggingface/
+
+# Logs, database dumps, and temporary files
+logs/
+*.log
+*.sql
+*.dump
+*.bak
+*.sqlite
+*.db
+tmp/
+temp/
+*.tmp

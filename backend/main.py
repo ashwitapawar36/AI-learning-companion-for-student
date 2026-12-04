@@ -1,0 +1,71 @@
+"""FastAPI application entry point for Phase 0."""
+
+import logging
+
+from fastapi import FastAPI, status
+from fastapi.responses import JSONResponse
+
+from backend.config import get_settings
+from backend.database import check_database_connection
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+)
+logger = logging.getLogger(__name__)
+
+settings = get_settings()
+
+app = FastAPI(
+    title=settings.app_name,
+    description="Backend API for the AI Learning Companion for Students (Phase 0 Foundation).",
+    version="0.1.0",
+)
+
+
+@app.get("/", tags=["System"])
+def read_root() -> dict[str, str]:
+    """Return basic application metadata and status."""
+    current_settings = get_settings()
+    return {
+        "application": current_settings.app_name,
+        "environment": current_settings.app_env,
+        "status": "running",
+        "phase": "Phase 0",
+    }
+
+
+@app.get("/health", tags=["Health"])
+def health_check() -> dict[str, str]:
+    """Confirm that the FastAPI backend process is responsive."""
+    current_settings = get_settings()
+    return {
+        "status": "ok",
+        "service": "backend",
+        "application": current_settings.app_name,
+    }
+
+
+@app.get("/health/database", tags=["Health"])
+def database_health_check() -> JSONResponse:
+    """Run a lightweight database connectivity check without exposing credentials."""
+    is_connected, message = check_database_connection()
+    if is_connected:
+        return JSONResponse(
+            status_code=status.HTTP_200_OK,
+            content={
+                "status": "ok",
+                "database": "connected",
+                "detail": message,
+            },
+        )
+
+    logger.warning("Database health endpoint reported unavailable state.")
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={
+            "status": "error",
+            "database": "unavailable",
+            "detail": message,
+        },
+    )
