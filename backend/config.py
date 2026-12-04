@@ -35,6 +35,17 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 60
 
+    # Configurable Phase 2 knowledge classification & adaptive learning thresholds
+    knowledge_beginner_max: float = 39.99
+    knowledge_intermediate_max: float = 69.99
+    knowledge_proficient_max: float = 89.99
+    weak_topic_threshold: float = 60.0
+    strong_topic_threshold: float = 75.0
+    min_questions_for_strong_claim: int = 5
+    min_assessments_for_strong_claim: int = 2
+    enable_ollama_feedback: bool = True
+    ollama_feedback_timeout_seconds: float = 4.0
+
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
         env_file_encoding="utf-8",

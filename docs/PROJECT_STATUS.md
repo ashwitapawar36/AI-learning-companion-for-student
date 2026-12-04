@@ -1,30 +1,23 @@
 # Project Status — AI Learning Companion for Students
 
-- **Current Phase:** Phase 1 — Student Management, Authentication, and Profiles (Complete & Verified)
-- **Completed Phases:** Phase 0, Phase 1
-- **Next Phase to Implement:** Phase 2 — Document Ingestion (PyPDF + BGE + FAISS) and Grounded RAG AI Tutor
+- **Current Phase:** Phase 2 — Student Learning Assessment and Personalization (Complete & Verified)
+- **Completed Phases:** Phase 0, Phase 1, Phase 2
+- **Next Phase to Implement:** Phase 3 — Document Ingestion (PyPDF + BGE + FAISS) and Grounded RAG AI Tutor
 
 ## Working Features
 
-- **Phase 0 Foundation:** Python 3.11.9 `.venv`, PostgreSQL 18.4 (`study_companion` via `study_app`), Ollama (`0.40.20`) with `qwen2.5:3b`, `BAAI/bge-small-en-v1.5` + `faiss-cpu`, and FastAPI/Streamlit health checks (`/`, `/health`, `/health/database`).
-- **Database Models (`backend/models/`):** `students`, `student_profiles` (1-to-1 with check constraint and cascade delete), and `revoked_tokens` (persistent JWT logout invalidation).
-- **Authentication & Authorization (`backend/utils/security.py`, `backend/utils/dependencies.py`, `backend/services/auth_service.py`):**
-  - Argon2id password hashing (`argon2-cffi==25.1.0`)
-  - HS256 JWT issuance/validation with `jti`, `sub`, `iat`, `exp` (`pyjwt==2.15.1`)
-  - Persistent logout token revocation via `revoked_tokens`
-  - Strict per-student authorization on `/api/students/{student_id}` (`403 Forbidden` on cross-student access)
-- **API Endpoints (`backend/routers/`):**
-  - `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`
-  - `GET /api/students/profile`, `PUT /api/students/profile`, `GET /api/students/{student_id}`
-- **Streamlit UI (`frontend/`):** Registration page, Login page, Auth-aware Student Dashboard (with Phase 0 connectivity & planned roadmap), and Protected Profile Management page.
-- **Automated Tests (`tests/`):** `19 passed` covering Phase 0 unit + live PostgreSQL checks, Phase 1 isolated auth/profile/authorization/logout API tests, and isolated Streamlit `AppTest` UI tests.
+- **Phase 0 & Phase 1 Foundation:** Python 3.11.9 `.venv`, PostgreSQL 18.4 (`study_companion` via `study_app`), Ollama (`0.40.20`) with `qwen2.5:3b`, `BAAI/bge-small-en-v1.5` + `faiss-cpu`, FastAPI/Streamlit health checks, Argon2id + HS256 JWT auth, persistent logout token revocation, and strict per-student authorization.
+- **Database Migrations (`alembic/`):** Safe, non-destructive `0001_phase2` Alembic migration supporting both existing Phase 1 databases and fresh installations (`students`, `student_profiles` extended with 8 learning fields, `revoked_tokens`, `subjects`, `topics`, `questions`, `assessment_sessions`, `assessment_responses`, `assessment_results`, `learning_recommendations`).
+- **Demonstration Curriculum & Question Bank (`scripts/seed_question_bank.py`):** Idempotently seeds 5 demonstration subjects (`Python Programming`, `Database Management Systems`, `Mathematics`, `Computer Networks`, `Artificial Intelligence`), 15 topics with prerequisites, and 225 validated questions (5 per topic at Beginner, Intermediate, and Advanced).
+- **Assessment Engine (`/api/assessments/*`):** Randomized non-duplicate selection, pre-submit answer concealment, atomic conditional state transition + unique constraint duplicate/concurrent submit prevention (`409 Conflict`), server-side weighted scoring, unanswered handling, and immutable response snapshots preserving historical results.
+- **Personalization & Analytics (`/api/learning/*`):** Extended Learning Profile with completion %, configurable Knowledge Level Analysis (`0-39%` Beginner, `40-69%` Intermediate, `70-89%` Proficient, `90-100%` Advanced), `Provisional` vs `Established` evidence tracking, unassessed topics excluded from weaknesses, rule-based Adaptive Learning & Recommendation Engine (with optional Ollama feedback phrasing and deterministic fallback), and Plotly visualizations.
+- **Automated Tests (`tests/`):** `32 passed` covering Phase 0, Phase 1, Phase 2 backend/migration/security/concurrency/analytics, Streamlit `AppTest` UI flows, and live PostgreSQL integration.
 
 ## Pending Features
 
-- Phase 2: PDF upload, PyPDF extraction, LangChain text splitting, BGE embeddings, FAISS persistence, and RAG AI Tutor chat.
-- Phase 3: Practice quiz generation, grading, and personalized study planner.
-- Phase 4: Learning analytics (`scikit-learn`, `pandas`, `plotly`) and My Progress page.
-- Phase 5: Adaptive AI Mentor combining performance metrics and self-reported student needs.
+- Phase 3: PDF upload, PyPDF extraction, LangChain text splitting, BGE embeddings, FAISS persistence, and grounded RAG AI Tutor chat.
+- Phase 4: AI-assisted study planning & resource recommendations.
+- Phase 5: Adaptive AI Mentor combining performance trends with self-reported student needs.
 
 ## Unresolved Blockers
 
@@ -44,7 +37,7 @@
 - `BACKEND_URL`: `http://127.0.0.1:8000`
 - `JWT_ALGORITHM`: `HS256`
 - `JWT_ACCESS_TOKEN_EXPIRE_MINUTES`: `60`
-- `JWT_SECRET_KEY`: configured locally in `.env` (never committed or displayed)
+- Knowledge thresholds: Beginner `<= 39.99%`, Intermediate `<= 69.99%`, Proficient `<= 89.99%`, Advanced `>= 90%`
 
 ## Exact Startup Commands
 
@@ -56,6 +49,12 @@ Backend:
 Frontend:
 ```powershell
 .venv\Scripts\python.exe -m streamlit run frontend/app.py --server.address 127.0.0.1 --server.port 8501
+```
+
+Migrations & Seeding:
+```powershell
+.venv\Scripts\python.exe -m alembic upgrade head
+.venv\Scripts\python.exe scripts/seed_question_bank.py
 ```
 
 Tests:

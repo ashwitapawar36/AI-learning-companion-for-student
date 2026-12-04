@@ -73,7 +73,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/PROJECT_CONTEXT.md](d
    - `JWT_SECRET_KEY` to a random string of at least 32 characters (for signing local JWT tokens).
 3. Never commit `.env` or share database passwords or JWT secrets in chat, logs, or screenshots.
 
-## Database Setup (PostgreSQL)
+## Database Setup & Migrations (PostgreSQL + Alembic)
 
 Create a dedicated non-superuser application role (`study_app`) and database (`study_companion`) using `psql` or pgAdmin:
 
@@ -83,6 +83,13 @@ CREATE DATABASE study_companion OWNER study_app;
 ```
 
 Do not use the `postgres` superuser in `.env`.
+
+Apply safe schema migrations and seed the 225-question demonstration curriculum:
+
+```powershell
+.venv\Scripts\python.exe -m alembic upgrade head
+.venv\Scripts\python.exe scripts/seed_question_bank.py
+```
 
 ## Model Setup
 
@@ -113,13 +120,14 @@ Verify endpoints:
 - Health: `http://127.0.0.1:8000/health`
 - Database Health: `http://127.0.0.1:8000/health/database`
 - Auth & Profile APIs:
-  - `POST /api/auth/register`
-  - `POST /api/auth/login`
-  - `GET /api/auth/me`
-  - `POST /api/auth/logout`
-  - `GET /api/students/profile`
-  - `PUT /api/students/profile`
-  - `GET /api/students/{student_id}`
+  - `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`
+  - `GET /api/students/profile`, `PUT /api/students/profile`, `GET /api/students/{student_id}`
+- Phase 2 Learning, Assessment & Personalization APIs:
+  - `GET /api/learning/profile`, `PUT /api/learning/profile`
+  - `GET /api/subjects`, `GET /api/subjects/{subject_id}/topics`
+  - `POST /api/assessments/start`, `GET /api/assessments/history`, `GET /api/assessments/{assessment_id}`, `POST /api/assessments/{assessment_id}/submit`, `GET /api/assessments/{assessment_id}/results`
+  - `GET /api/learning/performance`, `GET /api/learning/performance/subjects`, `GET /api/learning/performance/topics`
+  - `GET /api/learning/recommendations`
 - Interactive API Docs: `http://127.0.0.1:8000/docs`
 
 ### Start the Frontend (`http://127.0.0.1:8501`)
@@ -158,11 +166,12 @@ Run the full environment diagnostic script:
 ## Current Implementation Status
 
 - **Phase 0 (Completed):** Project structure, virtual environment, dependency setup, FastAPI health endpoints (`/`, `/health`, `/health/database`), Streamlit connectivity checks, startup/diagnostic scripts, and documentation.
-- **Phase 1 (Current — Completed):** Student SQLAlchemy models (`students`, `student_profiles`, `revoked_tokens`), Argon2id password hashing, JWT authentication & persistent logout revocation, protected `/api/auth/*` and `/api/students/*` endpoints with per-student authorization, Streamlit registration/login/dashboard/profile pages, and automated tests.
-- **Phases 2–5 (Planned):** PDF RAG AI Tutor, Practice & Study Planner, Progress Analytics, and Adaptive AI Mentor.
+- **Phase 1 (Completed):** Student SQLAlchemy models (`students`, `student_profiles`, `revoked_tokens`), Argon2id password hashing, JWT authentication & persistent logout revocation, protected `/api/auth/*` and `/api/students/*` endpoints, Streamlit registration/login/dashboard/profile pages, and automated tests.
+- **Phase 2 (Current — Completed):** Alembic schema migrations, extended Learning Profile with completion tracking, 5 demonstration subjects / 15 topics / 225 validated questions (`scripts/seed_question_bank.py`), server-graded diagnostic Assessment Engine with immutable response snapshots and concurrent submission protection, configurable Knowledge Level Analysis, rule-based Adaptive Learning & Recommendation Engine (with optional Ollama `qwen2.5:3b` feedback phrasing and deterministic fallback), Plotly performance dashboards, and 32 passing tests.
+- **Phases 3–5 (Planned):** PDF RAG AI Tutor, AI Study Planner, and Adaptive AI Mentor.
 
 ## Known Limitations
 
-- Phase 1 covers student authentication and profile management; RAG document Q&A, quizzes, study planner, analytics, and adaptive mentor features are scheduled for Phases 2–5.
-- Runs locally on CPU (16 GB RAM, Intel UHD Graphics), so LLM inference may take several seconds per prompt.
+- Phase 2 does not yet include PDF ingestion, FAISS document RAG retrieval, or conversational AI Tutor chat (scheduled for Phase 3+).
+- Runs locally on CPU (16 GB RAM, Intel UHD Graphics), so optional Ollama feedback phrasing respects a short timeout and falls back gracefully to deterministic feedback if busy.
 - External benchmark datasets (EdNet KT1, ASSISTments 2017) are not downloaded yet.

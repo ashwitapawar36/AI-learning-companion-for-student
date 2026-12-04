@@ -111,6 +111,38 @@ class StudentProfile(Base):
         nullable=False,
         default=list,
     )
+    subjects_studied: Mapped[list[str]] = mapped_column(
+        JSON,
+        nullable=False,
+        default=list,
+    )
+    learning_objectives: Mapped[str | None] = mapped_column(Text, nullable=True)
+    preferred_learning_language: Mapped[str] = mapped_column(
+        String(60),
+        nullable=False,
+        default="English",
+    )
+    self_assessed_knowledge_level: Mapped[str] = mapped_column(
+        String(40),
+        nullable=False,
+        default="Beginner",
+    )
+    difficult_subjects: Mapped[list[str]] = mapped_column(
+        JSON,
+        nullable=False,
+        default=list,
+    )
+    difficult_topics: Mapped[list[str]] = mapped_column(
+        JSON,
+        nullable=False,
+        default=list,
+    )
+    preferred_learning_pace: Mapped[str] = mapped_column(
+        String(40),
+        nullable=False,
+        default="moderate",
+    )
+    academic_goals: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

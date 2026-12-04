@@ -10,9 +10,15 @@ from frontend.components.ui_helpers import (
     is_authenticated,
     navigate_to,
 )
+from frontend.pages.assessment_history_page import render_assessment_history_page
+from frontend.pages.assessment_page import render_assessment_page
+from frontend.pages.assessment_results_page import render_assessment_results_page
 from frontend.pages.dashboard_page import render_dashboard_page
+from frontend.pages.learning_profile_page import render_learning_profile_page
 from frontend.pages.login_page import render_login_page
+from frontend.pages.performance_page import render_performance_page
 from frontend.pages.profile_page import render_profile_page
+from frontend.pages.recommendations_page import render_recommendations_page
 from frontend.pages.register_page import render_register_page
 from frontend.utils.api_client import DEFAULT_BACKEND_URL, logout_student
 
@@ -24,10 +30,19 @@ st.set_page_config(
 )
 
 PLANNED_PAGE_NAMES = [item[0] for item in PLANNED_FEATURES]
+PROTECTED_PAGE_NAMES = {
+    "Profile Management",
+    "Learning Profile",
+    "Take Assessment",
+    "Assessment Results",
+    "Assessment History",
+    "My Performance",
+    "Personalized Recommendations",
+}
 
 
 def _render_planned_page(page_name: str) -> None:
-    """Display an auth-aware placeholder for Phase 2-5 pages."""
+    """Display an auth-aware placeholder for Phase 3-5 pages."""
     if not is_authenticated():
         st.title(page_name)
         st.warning("Please log in or register to access protected study modules once available.")
@@ -44,11 +59,30 @@ def _render_planned_page(page_name: str) -> None:
 def _render_sidebar() -> str:
     """Render authentication-aware sidebar navigation and logout control."""
     authenticated = is_authenticated()
-    active_pages = (
-        ["Dashboard", "Profile Management"]
-        if authenticated
-        else ["Dashboard", "Login", "Register", "Profile Management"]
-    )
+    if authenticated:
+        active_pages = [
+            "Dashboard",
+            "Profile Management",
+            "Learning Profile",
+            "Take Assessment",
+            "Assessment Results",
+            "Assessment History",
+            "My Performance",
+            "Personalized Recommendations",
+        ]
+    else:
+        active_pages = [
+            "Dashboard",
+            "Login",
+            "Register",
+            "Profile Management",
+            "Learning Profile",
+            "Take Assessment",
+            "Assessment History",
+            "My Performance",
+            "Personalized Recommendations",
+        ]
+
     all_options = active_pages + PLANNED_PAGE_NAMES
 
     pending_nav = st.session_state.pop("pending_nav", None)
@@ -66,7 +100,7 @@ def _render_sidebar() -> str:
 
     with st.sidebar:
         st.title("🎓 Learning Companion")
-        st.caption("Phase 1: Student Accounts & Profiles")
+        st.caption("Phase 2: Assessment & Personalization")
 
         if authenticated:
             student = st.session_state["current_student"]
@@ -80,8 +114,10 @@ def _render_sidebar() -> str:
         def _format_nav_label(name: str) -> str:
             if name in PLANNED_PAGE_NAMES:
                 return f"{name} (Planned)"
-            if name == "Profile Management" and not authenticated:
-                return "Profile Management (Login Required)"
+            if name == "Profile Management":
+                return "My Profile" if authenticated else "My Profile (Login Required)"
+            if name in PROTECTED_PAGE_NAMES and not authenticated:
+                return f"{name} (Login Required)"
             return name
 
         selected_page = st.radio(
@@ -122,6 +158,18 @@ def main() -> None:
         render_register_page()
     elif selected_page == "Profile Management":
         render_profile_page()
+    elif selected_page == "Learning Profile":
+        render_learning_profile_page()
+    elif selected_page == "Take Assessment":
+        render_assessment_page()
+    elif selected_page == "Assessment Results":
+        render_assessment_results_page()
+    elif selected_page == "Assessment History":
+        render_assessment_history_page()
+    elif selected_page == "My Performance":
+        render_performance_page()
+    elif selected_page == "Personalized Recommendations":
+        render_recommendations_page()
     else:
         _render_planned_page(selected_page)
 

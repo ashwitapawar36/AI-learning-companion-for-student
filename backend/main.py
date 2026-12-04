@@ -9,7 +9,13 @@ from fastapi.responses import JSONResponse
 
 from backend.config import get_settings
 from backend.database import check_database_connection, init_db
-from backend.routers import auth_router, students_router
+from backend.routers import (
+    assessments_router,
+    auth_router,
+    learning_router,
+    students_router,
+    subjects_router,
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -34,12 +40,15 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title=settings.app_name,
     description="Backend API for the AI Learning Companion for Students.",
-    version="0.2.0",
+    version="0.3.0",
     lifespan=lifespan,
 )
 
 app.include_router(auth_router)
 app.include_router(students_router)
+app.include_router(subjects_router)
+app.include_router(assessments_router)
+app.include_router(learning_router)
 
 
 @app.get("/", tags=["System"])

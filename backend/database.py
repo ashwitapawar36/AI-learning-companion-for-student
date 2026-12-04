@@ -3,7 +3,7 @@
 import logging
 from collections.abc import Generator
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
@@ -41,10 +41,13 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def init_db(target_engine: Engine | None = None) -> None:
-    """Create missing database tables idempotently without altering existing data."""
+    """Create missing database tables idempotently without conflicting with Alembic."""
     import backend.models  # noqa: F401  Ensure all ORM models are registered on Base.metadata
 
     db_engine = target_engine or engine
+    if inspect(db_engine).has_table("alembic_version"):
+        logger.info("Alembic-managed schema detected; skipping Base.metadata.create_all.")
+        return
     Base.metadata.create_all(bind=db_engine)
 
 

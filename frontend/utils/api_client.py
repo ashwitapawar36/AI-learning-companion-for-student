@@ -11,7 +11,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 load_dotenv(BASE_DIR / ".env", override=False)
 
 DEFAULT_BACKEND_URL = os.getenv("BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
-REQUEST_TIMEOUT_SECONDS = 5.0
+REQUEST_TIMEOUT_SECONDS = 8.0
 
 
 def _extract_error_detail(payload: dict[str, Any], status_code: int) -> str:
@@ -53,18 +53,23 @@ def api_request(
             timeout=REQUEST_TIMEOUT_SECONDS,
         )
         try:
-            payload = response.json()
-            if not isinstance(payload, dict):
-                payload = {"data": payload}
+            raw_payload = response.json()
         except ValueError:
-            payload = {"raw": response.text}
+            raw_payload = {"raw": response.text}
 
-        error_msg = None if response.ok else _extract_error_detail(payload, response.status_code)
+        payload_dict = (
+            raw_payload if isinstance(raw_payload, dict) else {"items": raw_payload}
+        )
+        error_msg = (
+            None
+            if response.ok
+            else _extract_error_detail(payload_dict, response.status_code)
+        )
         return {
             "reachable": True,
             "ok": response.ok,
             "status_code": response.status_code,
-            "data": payload,
+            "data": raw_payload,
             "error": error_msg,
         }
     except requests.ConnectionError:
@@ -133,3 +138,67 @@ def get_student_profile(token: str) -> dict[str, Any]:
 def update_student_profile(token: str, payload: dict[str, Any]) -> dict[str, Any]:
     """Update student and profile details via PUT /api/students/profile."""
     return api_request("PUT", "/api/students/profile", token=token, json_body=payload)
+
+
+def get_learning_profile(token: str) -> dict[str, Any]:
+    """Fetch extended learning profile via GET /api/learning/profile."""
+    return api_request("GET", "/api/learning/profile", token=token)
+
+
+def update_learning_profile(token: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Update extended learning profile via PUT /api/learning/profile."""
+    return api_request("PUT", "/api/learning/profile", token=token, json_body=payload)
+
+
+def get_subjects(token: str) -> dict[str, Any]:
+    """List active academic subjects via GET /api/subjects."""
+    return api_request("GET", "/api/subjects", token=token)
+
+
+def get_subject_topics(token: str, subject_id: int) -> dict[str, Any]:
+    """List ordered topics and question counts via GET /api/subjects/{subject_id}/topics."""
+    return api_request("GET", f"/api/subjects/{subject_id}/topics", token=token)
+
+
+def start_assessment(token: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Start a diagnostic assessment via POST /api/assessments/start."""
+    return api_request("POST", "/api/assessments/start", token=token, json_body=payload)
+
+
+def get_assessment(token: str, assessment_id: int) -> dict[str, Any]:
+    """Fetch an owned assessment session via GET /api/assessments/{assessment_id}."""
+    return api_request("GET", f"/api/assessments/{assessment_id}", token=token)
+
+
+def submit_assessment(
+    token: str,
+    assessment_id: int,
+    answers: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Submit assessment answers via POST /api/assessments/{assessment_id}/submit."""
+    return api_request(
+        "POST",
+        f"/api/assessments/{assessment_id}/submit",
+        token=token,
+        json_body={"answers": answers},
+    )
+
+
+def get_assessment_history(token: str) -> dict[str, Any]:
+    """Fetch student assessment history via GET /api/assessments/history."""
+    return api_request("GET", "/api/assessments/history", token=token)
+
+
+def get_assessment_results(token: str, assessment_id: int) -> dict[str, Any]:
+    """Fetch evaluated assessment results via GET /api/assessments/{assessment_id}/results."""
+    return api_request("GET", f"/api/assessments/{assessment_id}/results", token=token)
+
+
+def get_performance_overview(token: str) -> dict[str, Any]:
+    """Fetch student knowledge analytics via GET /api/learning/performance."""
+    return api_request("GET", "/api/learning/performance", token=token)
+
+
+def get_recommendations(token: str) -> dict[str, Any]:
+    """Fetch personalized recommendations via GET /api/learning/recommendations."""
+    return api_request("GET", "/api/learning/recommendations", token=token)

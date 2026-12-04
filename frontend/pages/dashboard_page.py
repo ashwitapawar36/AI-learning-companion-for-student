@@ -1,7 +1,13 @@
-"""Student dashboard page combining Phase 0 connectivity and Phase 1 student overview."""
+"""Student dashboard page combining Phase 0 connectivity, Phase 1 profile, and Phase 2 analytics."""
 
 import streamlit as st
 
+from frontend.components.performance_components import (
+    render_score_trend_chart,
+    render_strengths_weaknesses_summary,
+    render_subject_performance_chart,
+    render_topic_mastery_chart,
+)
 from frontend.components.ui_helpers import (
     PLANNED_FEATURES,
     clear_auth_session,
@@ -10,7 +16,14 @@ from frontend.components.ui_helpers import (
     render_connectivity_panel,
     set_auth_session,
 )
-from frontend.utils.api_client import get_current_student, logout_student
+from frontend.utils.api_client import (
+    get_assessment_history,
+    get_current_student,
+    get_learning_profile,
+    get_performance_overview,
+    get_recommendations,
+    logout_student,
+)
 
 
 def _handle_logout() -> None:
@@ -23,7 +36,7 @@ def _handle_logout() -> None:
 
 
 def render_dashboard_page() -> None:
-    """Render the landing dashboard for unauthenticated users or personalized student dashboard."""
+    """Render landing dashboard when logged out or personalized learning dashboard when logged in."""
     if is_authenticated():
         token = st.session_state["access_token"]
         me_resp = get_current_student(token)
@@ -40,43 +53,82 @@ def render_dashboard_page() -> None:
         profile = student.get("profile") or {}
         full_name = student.get("full_name", "Student")
 
+        lp_resp = get_learning_profile(token)
+        perf_resp = get_performance_overview(token)
+        rec_resp = get_recommendations(token)
+        hist_resp = get_assessment_history(token)
+
+        lp = lp_resp["data"] if lp_resp.get("ok") and isinstance(lp_resp.get("data"), dict) else {}
+        perf = perf_resp["data"] if perf_resp.get("ok") and isinstance(perf_resp.get("data"), dict) else {}
+        rec_data = rec_resp["data"] if rec_resp.get("ok") and isinstance(rec_resp.get("data"), dict) else {}
+        history = hist_resp["data"] if hist_resp.get("ok") and isinstance(hist_resp.get("data"), list) else []
+
         st.markdown(
             f"""
             <div class="hero-card">
                 <div class="hero-title">Welcome back, {full_name}!</div>
                 <p class="hero-subtitle">
-                    Your AI Learning Companion workspace is active. Review your academic details and learning preferences below,
-                    or customize your study profile before exploring upcoming AI modules.
+                    Your AI Learning Companion dashboard summarizes your learning profile, measured assessment progress,
+                    strengths and gaps, and personalized study next steps.
                 </p>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-        action_col1, action_col2, _ = st.columns([1.4, 1.1, 3.5])
-        with action_col1:
-            if st.button("Manage Profile", type="primary", use_container_width=True):
+        b1, b2, b3, b4 = st.columns(4)
+        with b1:
+            if st.button("Take Assessment", type="primary", use_container_width=True):
+                navigate_to("Take Assessment")
+                st.rerun()
+        with b2:
+            if st.button("Learning Profile", use_container_width=True):
+                navigate_to("Learning Profile")
+                st.rerun()
+        with b3:
+            if st.button("My Profile", use_container_width=True):
                 navigate_to("Profile Management")
                 st.rerun()
-        with action_col2:
+        with b4:
             if st.button("Logout", use_container_width=True):
                 _handle_logout()
 
-        col_summary, col_acad, col_prefs = st.columns(3)
+        # Key KPI metrics
+        completion_pct = lp.get("profile_completion_percentage", 0)
+        completed_count = perf.get("total_assessments_completed", 0)
+        avg_score = perf.get("overall_average_score")
+        latest_score = perf.get("latest_assessment_score")
+        derived_level = perf.get("assessment_derived_knowledge_level")
+        self_level = lp.get(
+            "self_assessed_knowledge_level",
+            profile.get("self_assessed_knowledge_level", "Beginner"),
+        )
+        daily_goal = lp.get("daily_study_goal", profile.get("daily_study_goal", 60))
 
+        k1, k2, k3, k4, k5 = st.columns(5)
+        k1.metric("Profile Completion", f"{completion_pct}%")
+        k2.metric("Knowledge Level", derived_level or f"{self_level} (Self)")
+        k3.metric("Assessments Completed", completed_count)
+        k4.metric("Average Score", f"{avg_score:.1f}%" if avg_score is not None else "No data")
+        k5.metric("Latest Score", f"{latest_score:.1f}%" if latest_score is not None else "No data")
+
+        # Profile Summary, Academic Information, Learning Preferences
+        col_summary, col_acad, col_prefs = st.columns(3)
         with col_summary:
             st.markdown("#### Profile Summary")
-            st.metric("Daily Study Goal", f"{profile.get('daily_study_goal', 60)} min/day")
+            st.write(f"**Daily Study Goal:** {daily_goal} min/day")
             st.write("**Bio:**", profile.get("bio") or "No bio added yet.")
             interests = profile.get("areas_of_interest") or []
             st.write("**Interests:**", ", ".join(interests) if interests else "Not set yet")
+            st.write("**Self-Assessed Level:**", self_level)
 
         with col_acad:
             st.markdown("#### Academic Information")
             st.write("**Email:**", student.get("email", "-"))
             st.write("**Academic Level:**", student.get("academic_level", "-"))
             st.write("**Course / Stream:**", student.get("course_or_stream") or "Not specified")
-            st.write("**Account Status:**", str(student.get("account_status", "active")).title())
+            studied = lp.get("subjects_studied") or profile.get("subjects_studied") or []
+            st.write("**Subjects Studied:**", ", ".join(studied) if studied else "Not set yet")
 
         with col_prefs:
             st.markdown("#### Learning Preferences")
@@ -85,13 +137,68 @@ def render_dashboard_page() -> None:
                 "**Explanation Difficulty:**",
                 str(profile.get("preferred_explanation_difficulty", "intermediate")).title(),
             )
-            extra_prefs = student.get("learning_preferences") or {}
-            if extra_prefs:
-                for key, val in extra_prefs.items():
-                    label = key.replace("_", " ").title()
-                    st.write(f"**{label}:**", val)
+            st.write(
+                "**Learning Pace:**",
+                str(lp.get("preferred_learning_pace", profile.get("preferred_learning_pace", "moderate"))).title(),
+            )
+            st.write(
+                "**Language:**",
+                lp.get("preferred_learning_language", profile.get("preferred_learning_language", "English")),
+            )
+
+        st.divider()
+        st.subheader("Learning Performance & Knowledge Insights")
+        if perf.get("has_assessments"):
+            ch1, ch2 = st.columns(2)
+            with ch1:
+                render_score_trend_chart(perf.get("score_trend") or [])
+            with ch2:
+                render_subject_performance_chart(perf.get("subject_performance") or [])
+            render_topic_mastery_chart(perf.get("topic_performance") or [])
+            render_strengths_weaknesses_summary(perf)
+        else:
+            st.info(
+                "No diagnostic assessments completed yet. Start an assessment to measure your actual subject and topic mastery—your dashboard will update automatically with real statistics."
+            )
+
+        st.divider()
+        col_rec, col_hist = st.columns(2)
+        with col_rec:
+            st.subheader("Suggested Next Activity & Recommendations")
+            if rec_data.get("next_suggested_activity"):
+                st.success(f"**Next Suggested Activity:** {rec_data['next_suggested_activity']}")
+            recs = rec_data.get("recommendations") or []
+            if recs:
+                for rec in recs[:3]:
+                    with st.container(border=True):
+                        st.markdown(f"**{rec.get('title', '')}** (`{rec.get('priority_level', 'medium')}`)")
+                        st.caption(rec.get("description", ""))
+                if st.button("View All Recommendations", use_container_width=True):
+                    navigate_to("Personalized Recommendations")
+                    st.rerun()
             else:
-                st.caption("No extra learning preference flags saved yet.")
+                st.caption("Complete your learning profile or take a diagnostic assessment to generate tailored recommendations.")
+
+        with col_hist:
+            st.subheader("Recent Assessment History")
+            if history:
+                for item in history[:4]:
+                    score_txt = (
+                        f"{item['percentage']:.1f}% ({item.get('derived_knowledge_level')})"
+                        if item.get("status") == "completed" and item.get("percentage") is not None
+                        else "In Progress"
+                    )
+                    with st.container(border=True):
+                        st.markdown(
+                            f"**#{item['assessment_id']} · {item.get('subject_name')}** "
+                            f"({item.get('topic_name') or 'All Topics'})"
+                        )
+                        st.caption(f"Difficulty: {item.get('difficulty_level')} · Result: {score_txt}")
+                if st.button("Open Full Assessment History", use_container_width=True):
+                    navigate_to("Assessment History")
+                    st.rerun()
+            else:
+                st.caption("No assessment history yet. Start your first diagnostic quiz from Take Assessment.")
 
     else:
         st.markdown(
@@ -99,8 +206,8 @@ def render_dashboard_page() -> None:
             <div class="hero-card">
                 <div class="hero-title">AI Learning Companion for Students</div>
                 <p class="hero-subtitle">
-                    Welcome! Sign in or create a student account to personalize your learning style, academic stream,
-                    and daily study goals. Personalized dashboard features and profile management require authentication.
+                    Welcome! Sign in or create a student account to personalize your learning profile, take diagnostic
+                    assessments across 5 core subjects, analyze your strengths and gaps, and receive tailored recommendations.
                 </p>
             </div>
             """,
@@ -121,7 +228,7 @@ def render_dashboard_page() -> None:
 
     st.divider()
     st.subheader("Planned Features Roadmap")
-    st.caption("Phase 1 enables Registration, Login, Dashboard, and Profile Management. Upcoming modules are listed below.")
+    st.caption("Phases 0–2 are active (Accounts, Profiles, Assessments, Analytics & Recommendations). Upcoming modules are listed below.")
 
     left_col, right_col = st.columns(2)
     for idx, (title, phase_label, description) in enumerate(PLANNED_FEATURES):
