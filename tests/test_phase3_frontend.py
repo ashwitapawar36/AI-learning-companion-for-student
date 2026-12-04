@@ -246,7 +246,7 @@ def test_dashboard_and_phase3_pages_render_for_authenticated_student() -> None:
         assert "Welcome back, Neha Verma!" in all_markdown
 
         # 2. My Study Materials page renders indexed documents & preview
-        at.sidebar.radio[0].set_value("My Study Materials").run()
+        next(b for b in at.sidebar.button if b.key == "nav_btn_My Study Materials").click().run()
         assert not at.exception
         assert "Python Decorators Notes" in "\n".join(m.value for m in at.markdown)
         preview_btns = [b for b in at.button if b.label == "Preview"]
@@ -256,7 +256,7 @@ def test_dashboard_and_phase3_pages_render_for_authenticated_student() -> None:
         assert "Chunk Preview" in "\n".join(m.value for m in at.markdown)
 
         # 3. Chat History page renders conversation list & opens AI Tutor
-        at.sidebar.radio[0].set_value("Chat History").run()
+        next(b for b in at.sidebar.button if b.key == "nav_btn_Chat History").click().run()
         assert not at.exception
         assert "Decorators & Wraps Session" in "\n".join(m.value for m in at.markdown)
         open_btns = [b for b in at.button if b.label == "Open"]

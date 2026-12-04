@@ -5,6 +5,22 @@ from typing import Any
 import streamlit as st
 
 
+def apply_chart_theme(fig: Any, height: int = 320, showlegend: bool = True) -> Any:
+    """Apply clean SaaS white-surface typography and grid styling to Plotly figures."""
+    fig.update_layout(
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        font=dict(family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif", color="#1E293B", size=12),
+        title_font=dict(size=14, color="#0F172A"),
+        margin=dict(l=20, r=20, t=48, b=24),
+        height=height,
+        showlegend=showlegend,
+    )
+    fig.update_xaxes(showgrid=False, linecolor="#E2E8F0", tickfont=dict(color="#475569"))
+    fig.update_yaxes(gridcolor="#F1F5F9", zerolinecolor="#E2E8F0", tickfont=dict(color="#475569"))
+    return fig
+
+
 def render_score_trend_chart(score_trend: list[dict[str, Any]]) -> None:
     """Render chronological assessment percentage trend using Plotly."""
     if not score_trend:
@@ -24,9 +40,9 @@ def render_score_trend_chart(score_trend: list[dict[str, Any]]) -> None:
         title="Assessment Score Trend (%)",
         labels={"percentage": "Score (%)", "Attempt": "Assessment Attempt"},
     )
-    fig.update_traces(line_color="#4F46E5", marker_size=9)
+    fig.update_traces(line_color="#4F46E5", line_width=2.5, marker_size=8, marker_color="#4F46E5")
     fig.update_yaxes(range=[0, 105])
-    fig.update_layout(margin=dict(l=20, r=20, t=45, b=20), height=320)
+    apply_chart_theme(fig, height=320, showlegend=False)
     st.plotly_chart(fig, use_container_width=True)
 
 
@@ -54,12 +70,12 @@ def render_subject_performance_chart(subject_perf: list[dict[str, Any]]) -> None
         color_discrete_map={
             "Beginner": "#EF4444",
             "Intermediate": "#F59E0B",
-            "Proficient": "#3B82F6",
-            "Advanced": "#10B981",
+            "Proficient": "#4F46E5",
+            "Advanced": "#0D9488",
         },
     )
     fig.update_yaxes(range=[0, 105])
-    fig.update_layout(margin=dict(l=20, r=20, t=45, b=20), height=320)
+    apply_chart_theme(fig, height=320, showlegend=True)
     st.plotly_chart(fig, use_container_width=True)
 
 
@@ -86,16 +102,13 @@ def render_topic_mastery_chart(topic_perf: list[dict[str, Any]]) -> None:
             "status": "Status",
         },
         color_discrete_map={
-            "Strong": "#10B981",
+            "Strong": "#0D9488",
             "Needs Revision": "#F59E0B",
             "Weak": "#EF4444",
         },
     )
     fig.update_xaxes(range=[0, 105])
-    fig.update_layout(
-        margin=dict(l=20, r=20, t=45, b=20),
-        height=max(260, 48 * len(df)),
-    )
+    apply_chart_theme(fig, height=max(260, 46 * len(df)), showlegend=True)
     st.plotly_chart(fig, use_container_width=True)
 
 
@@ -119,13 +132,13 @@ def render_difficulty_accuracy_chart(diff_perf: list[dict[str, Any]]) -> None:
         },
         color="difficulty_level",
         color_discrete_map={
-            "Beginner": "#60A5FA",
-            "Intermediate": "#6366F1",
-            "Advanced": "#4338CA",
+            "Beginner": "#818CF8",
+            "Intermediate": "#4F46E5",
+            "Advanced": "#3730A3",
         },
     )
     fig.update_yaxes(range=[0, 105])
-    fig.update_layout(showlegend=False, margin=dict(l=20, r=20, t=45, b=20), height=300)
+    apply_chart_theme(fig, height=300, showlegend=False)
     st.plotly_chart(fig, use_container_width=True)
 
 

@@ -6,6 +6,7 @@ from frontend.components.assessment_components import render_question_card
 from frontend.components.ui_helpers import (
     handle_api_auth_error,
     navigate_to,
+    render_page_header,
     require_auth_guard,
 )
 from frontend.utils.api_client import (
@@ -100,9 +101,9 @@ def render_assessment_page() -> None:
         _render_active_assessment(token, active)
         return
 
-    st.title("Take Diagnostic Assessment")
-    st.caption(
-        "Select a demonstration subject, topic, and difficulty level to measure your current knowledge."
+    render_page_header(
+        "📝 Take Diagnostic Assessment",
+        "Select a subject, topic, and difficulty level to benchmark your current topic mastery.",
     )
 
     with st.spinner("Loading available subjects..."):

@@ -232,7 +232,8 @@ def test_clean_landing_page_and_ai_mentor_auth_guard() -> None:
         all_md = "\n".join(m.value for m in at.markdown)
         assert "Coming Soon" not in all_md
         assert "Planned Features Roadmap" not in all_md
-        assert len(at.sidebar.radio[0].options) == 3  # Dashboard, Login, Register only
+        assert len(at.sidebar.button) == 3  # Home, Login, Register only
+        assert all("·" not in b.label for b in at.sidebar.button)
 
         at2 = AppTest.from_file(APP_PATH, default_timeout=25)
         at2.session_state["active_page"] = "AI Mentor"
@@ -262,3 +263,75 @@ def test_authenticated_mentor_dashboard_tutor_and_analytics_render() -> None:
         sum_btn.click().run()
         assert not at_m.exception
         assert any("Normalization step-by-step" in i.value for i in at_m.info)
+
+
+def test_ai_tutor_submit_preserves_new_conversation_and_displays_answer() -> None:
+    """Submitting a question on a new AI Tutor chat keeps conversation_id and displays the reply."""
+    saved_convs: list[dict] = []
+    saved_msgs: list[dict] = []
+
+    def _tutor_router(method: str, url: str, **kwargs: object) -> MagicMock:
+        if url.endswith("/api/tutor/status"):
+            resp = MagicMock()
+            resp.ok = True
+            resp.status_code = 200
+            resp.json.return_value = {
+                "ollama_available": True,
+                "model_configured": "qwen2.5:3b",
+                "model_available": True,
+                "indexed_documents_count": 0,
+                "indexed_chunks_count": 0,
+            }
+            return resp
+        if url.endswith("/api/conversations") and method.upper() == "GET":
+            resp = MagicMock()
+            resp.ok = True
+            resp.status_code = 200
+            resp.json.return_value = {"conversations": saved_convs, "total_count": len(saved_convs)}
+            return resp
+        if url.endswith("/api/conversations/99") and method.upper() == "GET":
+            resp = MagicMock()
+            resp.ok = True
+            resp.status_code = 200
+            resp.json.return_value = {"id": 99, "title": "What is recursion?", "messages": saved_msgs}
+            return resp
+        if url.endswith("/api/tutor/ask") and method.upper() == "POST":
+            body = kwargs.get("json") or {}
+            saved_convs.clear()
+            saved_convs.append({"id": 99, "title": body.get("question", "Recursion"), "message_count": 2})
+            saved_msgs.clear()
+            saved_msgs.extend([
+                {"id": 1, "role": "user", "content": body.get("question", "What is recursion?")},
+                {
+                    "id": 2,
+                    "role": "assistant",
+                    "content": "Recursion is a function calling itself with a smaller subproblem until reaching a base case.",
+                    "answer_mode": body.get("answer_mode", "general_ai"),
+                    "response_mode": body.get("response_mode", "explain_concept"),
+                    "difficulty_level": "Intermediate",
+                    "generation_status": "completed",
+                    "citations": [],
+                },
+            ])
+            resp = MagicMock()
+            resp.ok = True
+            resp.status_code = 200
+            resp.json.return_value = {"conversation_id": 99, "user_message": saved_msgs[0], "assistant_message": saved_msgs[1]}
+            return resp
+        return _mock_mentor_api(method, url, **kwargs)
+
+    with patch("frontend.utils.api_client.requests.request", side_effect=_tutor_router):
+        at = AppTest.from_file(APP_PATH, default_timeout=25)
+        at.session_state["access_token"] = "jwt-token"
+        at.session_state["current_student"] = SAMPLE_STUDENT
+        at.session_state["active_page"] = "AI Tutor"
+        at.run()
+        assert not at.exception
+        assert len(at.chat_input) == 1
+
+        at.chat_input[0].set_value("What is recursion?").run()
+        assert not at.exception
+        assert at.session_state["active_conversation_id"] == 99
+        all_md = "\n".join(m.value for m in at.markdown)
+        assert "What is recursion?" in all_md
+        assert "base case" in all_md

@@ -56,40 +56,226 @@ PLANNED_FEATURES: list[tuple[str, str, str]] = []
 
 
 def inject_theme_css() -> None:
-    """Apply clean, responsive educational SaaS theme styling across all pages."""
+    """Apply cohesive educational SaaS theme styling across the dark sidebar and light workspace."""
     st.markdown(
         """
         <style>
+        html, body, [class*="css"] {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
         .stApp {
             background-color: #F8FAFC;
+            color: #0F172A;
         }
         .block-container {
-            padding-top: 1.5rem;
+            padding-top: 1.4rem;
             padding-bottom: 2.5rem;
-            max-width: 1220px;
+            max-width: 1200px;
         }
+        h1, h2, h3, h4 {
+            color: #0F172A !important;
+            letter-spacing: -0.015em;
+        }
+        /* Dark Navy Sidebar */
         section[data-testid="stSidebar"] {
+            background-color: #0F172A;
+            border-right: 1px solid #1E293B;
+        }
+        section[data-testid="stSidebar"] > div:first-child {
+            padding-top: 1rem;
+            padding-bottom: 1rem;
+        }
+        section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
+            gap: 0.2rem;
+        }
+        section[data-testid="stSidebar"] hr {
+            border-color: rgba(148, 163, 184, 0.18);
+            margin: 0.55rem 0;
+        }
+        .sidebar-brand {
+            padding: 0.25rem 0.25rem 0.45rem 0.25rem;
+        }
+        .sidebar-brand-title {
+            color: #F8FAFC;
+            font-size: 1.06rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            line-height: 1.25;
+        }
+        .sidebar-brand-sub {
+            color: #94A3B8;
+            font-size: 0.76rem;
+            margin-top: 0.15rem;
+        }
+        .sidebar-profile-card {
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 10px;
+            padding: 0.55rem 0.7rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin: 0.25rem 0 0.35rem 0;
+        }
+        .sidebar-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #4F46E5, #7C3AED);
+            color: #FFFFFF;
+            font-weight: 700;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .sidebar-user-meta {
+            min-width: 0;
+            overflow: hidden;
+        }
+        .sidebar-user-name {
+            color: #F8FAFC;
+            font-size: 0.84rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .sidebar-user-sub {
+            color: #94A3B8;
+            font-size: 0.72rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .nav-section-heading {
+            color: #94A3B8;
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            padding: 0.55rem 0.35rem 0.15rem 0.35rem;
+            margin: 0;
+        }
+        /* Clean Sidebar Navigation Buttons */
+        section[data-testid="stSidebar"] .stButton > button {
+            justify-content: flex-start !important;
+            text-align: left !important;
+            padding: 0.42rem 0.72rem !important;
+            min-height: 2.1rem !important;
+            border-radius: 8px !important;
+            font-size: 0.87rem !important;
+            font-weight: 500 !important;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        section[data-testid="stSidebar"] .stButton > button[kind="secondary"] {
+            background-color: transparent !important;
+            color: #CBD5E1 !important;
+            border: 1px solid transparent !important;
+            box-shadow: none !important;
+        }
+        section[data-testid="stSidebar"] .stButton > button[kind="secondary"]:hover {
+            background-color: #1E293B !important;
+            color: #FFFFFF !important;
+            border-color: rgba(148, 163, 184, 0.2) !important;
+        }
+        section[data-testid="stSidebar"] .stButton > button[kind="primary"] {
+            background: linear-gradient(135deg, #4F46E5 0%, #6366F1 100%) !important;
+            color: #FFFFFF !important;
+            border: 1px solid rgba(165, 180, 252, 0.35) !important;
+            font-weight: 600 !important;
+            box-shadow: 0 2px 10px rgba(79, 70, 229, 0.35) !important;
+        }
+        /* Workspace Buttons & Controls */
+        section.main .stButton > button[kind="primary"],
+        [data-testid="stFormSubmitButton"] button[kind="primaryFormSubmit"] {
+            background-color: #4F46E5 !important;
+            border-color: #4F46E5 !important;
+            color: #FFFFFF !important;
+            border-radius: 8px !important;
+            font-weight: 600 !important;
+        }
+        section.main .stButton > button[kind="primary"]:hover,
+        [data-testid="stFormSubmitButton"] button[kind="primaryFormSubmit"]:hover {
+            background-color: #4338CA !important;
+            border-color: #4338CA !important;
+        }
+        section.main .stButton > button[kind="secondary"] {
+            background-color: #FFFFFF !important;
+            color: #1E293B !important;
+            border: 1px solid #CBD5E1 !important;
+            border-radius: 8px !important;
+            font-weight: 500 !important;
+        }
+        section.main .stButton > button[kind="secondary"]:hover {
+            border-color: #6366F1 !important;
+            color: #4338CA !important;
+            background-color: #EEF2FF !important;
+        }
+        /* Metric & Container Cards */
+        [data-testid="stMetric"] {
             background-color: #FFFFFF;
-            border-right: 1px solid #E2E8F0;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            padding: 0.85rem 1rem;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        }
+        [data-testid="stMetricLabel"] {
+            color: #475569 !important;
+            font-weight: 600 !important;
+        }
+        [data-testid="stMetricValue"] {
+            color: #0F172A !important;
+        }
+        [data-testid="stVerticalBlockBorderWrapper"] {
+            background-color: #FFFFFF;
+            border-radius: 12px !important;
+            border-color: #E2E8F0 !important;
+        }
+        [data-testid="stExpander"] {
+            background-color: #FFFFFF;
+            border: 1px solid #E2E8F0 !important;
+            border-radius: 10px !important;
+        }
+        /* Modern Page Header & Hero Banner */
+        .page-header-box {
+            margin-bottom: 1rem;
+            padding-bottom: 0.65rem;
+            border-bottom: 1px solid #E2E8F0;
+        }
+        .page-header-title {
+            color: #0F172A;
+            font-size: 1.65rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin: 0 0 0.2rem 0;
+            line-height: 1.25;
+        }
+        .page-header-sub {
+            color: #475569;
+            font-size: 0.94rem;
+            margin: 0;
+            line-height: 1.45;
         }
         .hero-card {
-            background: linear-gradient(135deg, #EEF2FF 0%, #E0F2FE 55%, #F0FDFA 100%);
+            background: linear-gradient(135deg, #EEF2FF 0%, #F5F3FF 52%, #F0FDFA 100%);
             border: 1px solid #C7D2FE;
             border-radius: 14px;
-            padding: 1.75rem 2rem;
-            margin-bottom: 1.25rem;
-            box-shadow: 0 4px 16px rgba(79, 70, 229, 0.06);
+            padding: 1.5rem 1.75rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 4px 16px rgba(79, 70, 229, 0.07);
         }
         .hero-title {
             color: #1E1B4B;
-            font-size: 2rem;
+            font-size: 1.85rem;
             font-weight: 700;
             letter-spacing: -0.02em;
-            margin: 0 0 0.45rem 0;
+            margin: 0 0 0.4rem 0;
         }
         .hero-subtitle {
             color: #334155;
-            font-size: 1.02rem;
+            font-size: 0.98rem;
             margin: 0;
             line-height: 1.55;
         }
@@ -98,19 +284,19 @@ def inject_theme_css() -> None:
             border: 1px solid #E2E8F0;
             border-top: 3px solid #4F46E5;
             border-radius: 12px;
-            padding: 1.1rem 1.25rem;
+            padding: 1.05rem 1.2rem;
             margin-bottom: 0.85rem;
             box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
         }
         .feature-title {
             color: #0F172A;
             font-weight: 600;
-            font-size: 1.02rem;
-            margin-bottom: 0.3rem;
+            font-size: 1rem;
+            margin-bottom: 0.25rem;
         }
         .feature-desc {
             color: #475569;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             margin: 0;
             line-height: 1.45;
         }
@@ -119,61 +305,69 @@ def inject_theme_css() -> None:
             border: 1px solid #E2E8F0;
             border-left: 4px solid #4F46E5;
             border-radius: 10px;
-            padding: 1rem 1.2rem;
+            padding: 0.95rem 1.15rem;
             margin-bottom: 0.75rem;
             box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
         }
-        .kpi-card {
+        /* Chat Message Styling */
+        [data-testid="stChatMessage"] {
             background-color: #FFFFFF;
             border: 1px solid #E2E8F0;
             border-radius: 12px;
-            padding: 0.95rem 1.1rem;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-        }
-        .kpi-label {
-            color: #64748B;
-            font-size: 0.8rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.03em;
-            margin-bottom: 0.2rem;
-        }
-        .kpi-value {
-            color: #0F172A;
-            font-size: 1.45rem;
-            font-weight: 700;
-            margin: 0;
-        }
-        .kpi-note {
-            color: #475569;
-            font-size: 0.8rem;
-            margin-top: 0.2rem;
+            padding: 0.85rem 1rem;
+            margin-bottom: 0.65rem;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
         }
         .pill {
             display: inline-block;
-            font-size: 0.75rem;
+            font-size: 0.74rem;
             font-weight: 600;
             padding: 0.16rem 0.55rem;
             border-radius: 999px;
             margin-right: 0.35rem;
         }
         .pill-indigo { background: #EEF2FF; color: #4338CA; }
+        .pill-violet { background: #F5F3FF; color: #6D28D9; }
         .pill-teal { background: #CCFBF1; color: #0F766E; }
         .pill-amber { background: #FEF3C7; color: #B45309; }
         .pill-rose { background: #FFE4E6; color: #BE123C; }
         .pill-slate { background: #F1F5F9; color: #475569; }
-        .auth-card {
-            background-color: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-radius: 14px;
-            padding: 1.5rem 1.75rem;
-            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
-            margin-bottom: 1rem;
-        }
         </style>
         """,
         unsafe_allow_html=True,
     )
+
+
+def render_page_header(title: str, subtitle: str = "", badge: str | None = None) -> None:
+    """Render a consistent modern page title and subtle subtitle block."""
+    badge_html = f"<span class='pill pill-indigo'>{badge}</span> " if badge else ""
+    sub_html = f"<p class='page-header-sub'>{badge_html}{subtitle}</p>" if (subtitle or badge) else ""
+    st.markdown(
+        f"""
+        <div class="page-header-box">
+            <div class="page-header-title">{title}</div>
+            {sub_html}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_empty_state(
+    title: str,
+    description: str,
+    action_label: str | None = None,
+    target_page: str | None = None,
+    key: str = "empty_action_btn",
+) -> None:
+    """Render an accessible empty state card with an optional navigation action."""
+    with st.container(border=True):
+        st.markdown(f"**{title}**")
+        st.caption(description)
+        if action_label and target_page:
+            if st.button(action_label, type="primary", key=key):
+                navigate_to(target_page)
+                st.rerun()
 
 
 def init_session_state() -> None:

@@ -36,28 +36,28 @@ from frontend.utils.api_client import (
 
 _LANDING_HIGHLIGHTS = [
     (
-        "Personalized AI Tutoring",
+        "🤖 Personalized AI Tutoring",
         "Ask academic questions across 8 pedagogical modes tailored to your level, pace, and preferred learning style.",
     ),
     (
-        "Study Material Question Answering",
-        "Upload private PDF, DOCX, and TXT notes indexed locally with FAISS for source-cited RAG answers.",
+        "📚 Study Material Q&A (RAG)",
+        "Upload private PDF, DOCX, and TXT notes indexed locally with FAISS for source-cited answers.",
     ),
     (
-        "Intelligent Study Planning",
-        "Turn goals and weekly availability into conflict-free daily schedules with non-destructive adaptive rescheduling.",
+        "📅 Intelligent Study Planning",
+        "Turn goals and weekly availability into conflict-free daily schedules with non-destructive rescheduling.",
     ),
     (
-        "Adaptive Assessments & Practice",
+        "⚡ Adaptive Assessments & Practice",
         "Benchmark topic mastery with diagnostic quizzes, practice with instant explanations, and retry missed items.",
     ),
     (
-        "Learning Progress Tracking",
-        "Track study timer sessions, spaced-repetition reviews, goals, and subject-level trends without guesswork.",
+        "📈 Learning Progress Tracking",
+        "Track study timer sessions, spaced-repetition reviews, goals, and subject-level trends clearly.",
     ),
     (
-        "Intelligent AI Mentor",
-        "Spot early difficulty signals, get adaptive teaching strategies, share optional check-ins, and follow a clear path.",
+        "🧭 Intelligent AI Mentor",
+        "Spot early difficulty signals, adapt teaching strategies, share optional check-ins, and follow a guided path.",
     ),
 ]
 
@@ -128,35 +128,42 @@ def render_dashboard_page() -> None:
             unsafe_allow_html=True,
         )
 
-        # 7 Required Quick Actions
-        qa1, qa2, qa3, qa4, qa5, qa6, qa7 = st.columns(7)
+        # Clean 2-Row Quick Action Grid (avoids narrow wrapped buttons)
+        st.markdown("##### Quick Actions")
+        qa1, qa2, qa3, qa4 = st.columns(4)
         with qa1:
-            if st.button("Ask AI Tutor", type="primary", use_container_width=True, key="qa_tutor"):
+            if st.button("🤖 Ask AI Tutor", type="primary", use_container_width=True, key="qa_tutor"):
                 navigate_to("AI Tutor")
                 st.rerun()
         with qa2:
-            if st.button("Upload Material", use_container_width=True, key="qa_upload"):
-                navigate_to("My Study Materials")
+            if st.button("🧭 Open AI Mentor", use_container_width=True, key="qa_mentor"):
+                navigate_to("AI Mentor")
                 st.rerun()
         with qa3:
-            if st.button("Take Assessment", use_container_width=True, key="qa_assess"):
-                navigate_to("Take Assessment")
+            if st.button("📚 Upload Material", use_container_width=True, key="qa_upload"):
+                navigate_to("My Study Materials")
                 st.rerun()
         with qa4:
-            if st.button("Start Practice", use_container_width=True, key="qa_practice"):
+            if st.button("📝 Take Assessment", use_container_width=True, key="qa_assess"):
+                navigate_to("Take Assessment")
+                st.rerun()
+
+        qa5, qa6, qa7, qa8 = st.columns(4)
+        with qa5:
+            if st.button("⚡ Start Practice", use_container_width=True, key="qa_practice"):
                 navigate_to("Adaptive Practice")
                 st.rerun()
-        with qa5:
-            if st.button("Study Plan", use_container_width=True, key="qa_plan"):
+        with qa6:
+            if st.button("📅 Study Plan", use_container_width=True, key="qa_plan"):
                 navigate_to("My Study Planner")
                 st.rerun()
-        with qa6:
-            if st.button("Study Timer", use_container_width=True, key="qa_timer"):
+        with qa7:
+            if st.button("⏱️ Study Timer", use_container_width=True, key="qa_timer"):
                 navigate_to("Study Timer")
                 st.rerun()
-        with qa7:
-            if st.button("Open AI Mentor", use_container_width=True, key="qa_mentor"):
-                navigate_to("AI Mentor")
+        with qa8:
+            if st.button("📊 My Performance", use_container_width=True, key="qa_perf"):
+                navigate_to("My Performance")
                 st.rerun()
 
         # Core Metric Row

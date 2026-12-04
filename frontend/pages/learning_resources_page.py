@@ -3,7 +3,7 @@
 import streamlit as st
 
 from frontend.components.resource_components import render_resource_badges
-from frontend.components.ui_helpers import handle_api_auth_error, require_auth_guard
+from frontend.components.ui_helpers import handle_api_auth_error, render_page_header, require_auth_guard
 from frontend.utils.api_client import (
     complete_resource,
     create_custom_resource,
@@ -23,10 +23,9 @@ def render_learning_resources_page() -> None:
         return
 
     token = st.session_state["access_token"]
-    st.title("📖 Personalized Learning Resources")
-    st.write(
-        "Explore verified official documentation, your private uploaded study materials, "
-        "and personalized recommendations matched to your priorities and knowledge gaps."
+    render_page_header(
+        "🔗 Personalized Learning Resources",
+        "Browse curated study guides, private note excerpts, and recommendations matched to your goals.",
     )
 
     subj_resp = get_subjects(token)

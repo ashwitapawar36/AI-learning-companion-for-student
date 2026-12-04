@@ -36,6 +36,58 @@ _PAGE_RENDERERS: dict[str, tuple[str, str]] = {
     "Study Progress": ("frontend.pages.study_progress_page", "render_study_progress_page"),
 }
 
+_AUTH_NAV_SECTIONS: list[tuple[str, list[tuple[str, str]]]] = [
+    (
+        "Overview",
+        [
+            ("Dashboard", "🏠  Dashboard"),
+            ("AI Mentor", "🧭  AI Mentor"),
+        ],
+    ),
+    (
+        "Learning",
+        [
+            ("AI Tutor", "🤖  AI Tutor"),
+            ("My Study Materials", "📚  Study Materials"),
+            ("Learning Resources", "🔗  Learning Resources"),
+            ("Adaptive Practice", "⚡  Adaptive Practice"),
+            ("Chat History", "💬  Chat History"),
+        ],
+    ),
+    (
+        "Planning",
+        [
+            ("Academic Goals", "🎯  Academic Goals"),
+            ("My Study Planner", "📅  Study Planner"),
+            ("Revision Schedule", "🔁  Revision Schedule"),
+            ("Study Timer", "⏱️  Study Timer"),
+        ],
+    ),
+    (
+        "Performance",
+        [
+            ("Take Assessment", "📝  Take Assessment"),
+            ("My Performance", "📊  My Performance"),
+            ("Assessment History", "🗂️  Assessment History"),
+            ("Study Progress", "📈  Study Progress"),
+            ("Personalized Recommendations", "💡  Recommendations"),
+        ],
+    ),
+    (
+        "Account",
+        [
+            ("Profile Management", "👤  My Profile"),
+            ("Learning Profile", "🎛️  Learning Profile"),
+        ],
+    ),
+]
+
+_PUBLIC_NAV_ITEMS: list[tuple[str, str]] = [
+    ("Dashboard", "🏠  Home"),
+    ("Login", "🔐  Login"),
+    ("Register", "✨  Register"),
+]
+
 st.set_page_config(
     page_title="AI Learning Companion",
     page_icon="🎓",
@@ -43,121 +95,93 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-_GROUP_LABELS = {
-    "Dashboard": "Overview · Dashboard",
-    "AI Mentor": "Overview · AI Mentor",
-    "AI Tutor": "Learning · AI Tutor",
-    "My Study Materials": "Learning · My Study Materials",
-    "Learning Resources": "Learning · Learning Resources",
-    "Adaptive Practice": "Learning · Adaptive Practice",
-    "Chat History": "Learning · Chat History",
-    "Academic Goals": "Planning · Academic Goals",
-    "My Study Planner": "Planning · My Study Planner",
-    "Revision Schedule": "Planning · Revision Schedule",
-    "Study Timer": "Planning · Study Timer",
-    "Take Assessment": "Performance · Take Assessment",
-    "My Performance": "Performance · My Performance",
-    "Assessment History": "Performance · Assessment History",
-    "Assessment Results": "Performance · Assessment Results",
-    "Study Progress": "Performance · Study Progress",
-    "Personalized Recommendations": "Performance · Recommendations",
-    "Profile Management": "Account · My Profile",
-    "Learning Profile": "Account · Learning Profile",
-}
+
+def _student_initials(full_name: str) -> str:
+    parts = [p[0].upper() for p in (full_name or "S").split() if p]
+    return "".join(parts[:2]) or "ST"
 
 
 def _render_sidebar() -> str:
-    """Render clean, grouped sidebar navigation without development phase clutter."""
+    """Render compact dark navy sidebar with section headings and highlighted active nav items."""
     authenticated = is_authenticated()
-    if authenticated:
-        nav_options = [
-            # Overview
-            "Dashboard",
-            "AI Mentor",
-            # Learning
-            "AI Tutor",
-            "My Study Materials",
-            "Learning Resources",
-            "Adaptive Practice",
-            "Chat History",
-            # Planning
-            "Academic Goals",
-            "My Study Planner",
-            "Revision Schedule",
-            "Study Timer",
-            # Performance
-            "Take Assessment",
-            "My Performance",
-            "Assessment History",
-            "Study Progress",
-            "Personalized Recommendations",
-            # Account
-            "Profile Management",
-            "Learning Profile",
-        ]
-    else:
-        nav_options = ["Dashboard", "Login", "Register"]
 
     pending_nav = st.session_state.pop("pending_nav", None)
     if pending_nav in _PAGE_RENDERERS:
         st.session_state["active_page"] = pending_nav
-        if pending_nav in nav_options:
-            st.session_state["nav_radio"] = pending_nav
 
     current_page = st.session_state.get("active_page", "Dashboard")
     if current_page not in _PAGE_RENDERERS:
         current_page = "Dashboard"
         st.session_state["active_page"] = current_page
 
-    if st.session_state.get("nav_radio") not in nav_options:
-        st.session_state["nav_radio"] = current_page if current_page in nav_options else "Dashboard"
-
     with st.sidebar:
-        st.markdown("### 🎓 AI Learning Companion")
-        st.caption("Personalized Study & AI Mentoring")
-
-        if authenticated:
-            student = st.session_state["current_student"]
-            st.success(f"Signed in as **{student.get('full_name', 'Student')}**")
-            st.caption(student.get("email", ""))
-        else:
-            st.info("Welcome · Sign in or create an account")
-
-        st.divider()
-
-        def _format_nav_label(name: str) -> str:
-            if not authenticated:
-                return "Home" if name == "Dashboard" else name
-            return _GROUP_LABELS.get(name, name)
-
-        selected_page = st.radio(
-            "Navigation",
-            options=nav_options,
-            key="nav_radio",
-            format_func=_format_nav_label,
-            label_visibility="collapsed",
+        st.markdown(
+            """
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-title">🎓 AI Learning Companion</div>
+                <div class="sidebar-brand-sub">Personalized Study & Mentoring</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
 
-        prev_radio = st.session_state.get("_last_nav_radio", selected_page)
-        st.session_state["_last_nav_radio"] = selected_page
-
-        if selected_page != prev_radio or current_page in nav_options:
-            render_page = selected_page
-            st.session_state["active_page"] = selected_page
-        else:
-            render_page = current_page
-
         if authenticated:
+            student = st.session_state["current_student"] or {}
+            full_name = student.get("full_name", "Student")
+            sub_line = student.get("course_or_stream") or student.get("academic_level") or student.get("email", "")
+            initials = _student_initials(full_name)
+            st.markdown(
+                f"""
+                <div class="sidebar-profile-card">
+                    <div class="sidebar-avatar">{initials}</div>
+                    <div class="sidebar-user-meta">
+                        <div class="sidebar-user-name">{full_name}</div>
+                        <div class="sidebar-user-sub">{sub_line}</div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+            active_nav_match = "Assessment History" if current_page == "Assessment Results" else current_page
+
+            for section_title, items in _AUTH_NAV_SECTIONS:
+                st.markdown(f"<div class='nav-section-heading'>{section_title}</div>", unsafe_allow_html=True)
+                for page_key, nav_label in items:
+                    is_active = page_key == active_nav_match
+                    if st.button(
+                        nav_label,
+                        key=f"nav_btn_{page_key}",
+                        type="primary" if is_active else "secondary",
+                        use_container_width=True,
+                    ):
+                        if current_page != page_key:
+                            st.session_state["active_page"] = page_key
+                            st.rerun()
+
             st.divider()
-            if st.button("Logout", use_container_width=True, key="sidebar_logout_btn"):
+            if st.button("🚪  Logout", use_container_width=True, key="sidebar_logout_btn", type="secondary"):
                 token = st.session_state.get("access_token")
                 if token:
                     logout_student(token)
                 clear_auth_session("You have been logged out securely.")
                 navigate_to("Login")
                 st.rerun()
+        else:
+            st.markdown("<div class='nav-section-heading'>Navigation</div>", unsafe_allow_html=True)
+            for page_key, nav_label in _PUBLIC_NAV_ITEMS:
+                is_active = page_key == current_page
+                if st.button(
+                    nav_label,
+                    key=f"nav_btn_{page_key}",
+                    type="primary" if is_active else "secondary",
+                    use_container_width=True,
+                ):
+                    if current_page != page_key:
+                        st.session_state["active_page"] = page_key
+                        st.rerun()
 
-    return render_page
+    return st.session_state.get("active_page", "Dashboard")
 
 
 def main() -> None:

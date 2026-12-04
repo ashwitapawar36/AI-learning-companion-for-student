@@ -336,7 +336,7 @@ def test_phase2_empty_state_dashboard_and_performance() -> None:
         assert not at.exception
         assert any("No diagnostic assessments completed yet" in i.value for i in at.info)
 
-        at.sidebar.radio[0].set_value("My Performance").run()
+        next(b for b in at.sidebar.button if b.key == "nav_btn_My Performance").click().run()
         assert not at.exception
         assert any("Not yet assessed" in str(m.value) for m in at.metric)
 
@@ -351,12 +351,12 @@ def test_phase2_learning_profile_assessment_results_and_recommendations_pages() 
         assert not at.exception
 
         # Learning Profile page
-        at.sidebar.radio[0].set_value("Learning Profile").run()
+        next(b for b in at.sidebar.button if b.key == "nav_btn_Learning Profile").click().run()
         assert not at.exception
         assert any("100%" in str(m.value) for m in at.metric)
 
         # Take Assessment -> Start -> Confirm -> Submit -> Assessment Results
-        at.sidebar.radio[0].set_value("Take Assessment").run()
+        next(b for b in at.sidebar.button if b.key == "nav_btn_Take Assessment").click().run()
         assert not at.exception
         start_btn = next(b for b in at.button if b.label == "Start Assessment")
         start_btn.click().run()
@@ -376,10 +376,10 @@ def test_phase2_learning_profile_assessment_results_and_recommendations_pages() 
         assert any("100.0%" in str(m.value) for m in at.metric)
 
         # Personalized Recommendations & Assessment History
-        at.sidebar.radio[0].set_value("Personalized Recommendations").run()
+        next(b for b in at.sidebar.button if b.key == "nav_btn_Personalized Recommendations").click().run()
         assert not at.exception
         assert any("Personalized Recommendations" in t.value for t in at.title)
 
-        at.sidebar.radio[0].set_value("Assessment History").run()
+        next(b for b in at.sidebar.button if b.key == "nav_btn_Assessment History").click().run()
         assert not at.exception
         assert any("Assessment History" in t.value for t in at.title)

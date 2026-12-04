@@ -51,11 +51,11 @@ def test_unauthenticated_dashboard_and_auth_pages() -> None:
         assert not at.exception
         assert len(at.success) == 2
 
-        at.sidebar.radio[0].set_value("Login").run()
+        next(b for b in at.sidebar.button if b.key == "nav_btn_Login").click().run()
         assert not at.exception
         assert [ti.label for ti in at.text_input] == ["Email", "Password"]
 
-        at.sidebar.radio[0].set_value("Register").run()
+        next(b for b in at.sidebar.button if b.key == "nav_btn_Register").click().run()
         assert not at.exception
         assert [ti.label for ti in at.text_input] == [
             "Full name",
@@ -88,7 +88,7 @@ def test_authenticated_dashboard_profile_and_logout() -> None:
         assert not at.exception
         assert any("Aarav Sharma" in m.value for m in at.markdown)
 
-        at.sidebar.radio[0].set_value("Profile Management").run()
+        next(b for b in at.sidebar.button if b.key == "nav_btn_Profile Management").click().run()
         assert not at.exception
         assert any("Profile Management" in t.value for t in at.title)
         assert [sb.label for sb in at.selectbox] == [
@@ -97,7 +97,7 @@ def test_authenticated_dashboard_profile_and_logout() -> None:
             "Preferred explanation difficulty",
         ]
 
-        logout_btn = next(b for b in at.sidebar.button if b.label == "Logout")
+        logout_btn = next(b for b in at.sidebar.button if "Logout" in b.label)
         logout_btn.click().run()
         assert not at.exception
         assert any(call.kwargs.get("url", "").endswith("/api/auth/logout") for call in mock_req.call_args_list)

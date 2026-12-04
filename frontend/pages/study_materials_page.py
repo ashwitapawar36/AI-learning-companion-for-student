@@ -7,7 +7,12 @@ from frontend.components.document_components import (
     render_document_preview_box,
     render_document_status_badge,
 )
-from frontend.components.ui_helpers import handle_api_auth_error, navigate_to, require_auth_guard
+from frontend.components.ui_helpers import (
+    handle_api_auth_error,
+    navigate_to,
+    render_page_header,
+    require_auth_guard,
+)
 from frontend.utils.api_client import (
     delete_document,
     get_document_preview,
@@ -25,10 +30,9 @@ def render_study_materials_page() -> None:
         return
 
     token = st.session_state["access_token"]
-    st.title("📚 My Study Materials")
-    st.write(
-        "Upload your private textbooks, lecture notes, and study guides (PDF, DOCX, or TXT up to 25 MB). "
-        "Each file is cleaned, chunked, embedded with `BAAI/bge-small-en-v1.5`, and indexed privately in your personal vector store."
+    render_page_header(
+        "📚 My Study Materials",
+        "Upload PDF, DOCX, or TXT notes (up to 25 MB) for private semantic indexing with BGE embeddings & FAISS.",
     )
 
     subj_resp = get_subjects(token)

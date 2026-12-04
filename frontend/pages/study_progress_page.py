@@ -2,7 +2,13 @@
 
 import streamlit as st
 
-from frontend.components.ui_helpers import handle_api_auth_error, navigate_to, require_auth_guard
+from frontend.components.performance_components import apply_chart_theme
+from frontend.components.ui_helpers import (
+    handle_api_auth_error,
+    navigate_to,
+    render_page_header,
+    require_auth_guard,
+)
 from frontend.utils.api_client import (
     get_mentor_overview,
     get_reminders,
@@ -17,7 +23,10 @@ def render_study_progress_page() -> None:
         return
 
     token = st.session_state["access_token"]
-    st.title("📊 Study Progress & Learning Analytics")
+    render_page_header(
+        "📈 Study Progress & Analytics",
+        "Track study consistency, practice accuracy, planned vs completed time, and active reminders.",
+    )
 
     prog_resp = get_study_progress_overview(token)
     if handle_api_auth_error(prog_resp):
@@ -70,7 +79,7 @@ def render_study_progress_page() -> None:
             title="Planned vs Completed Study Time",
             color_discrete_sequence=["#4F46E5", "#0D9488"],
         )
-        fig_time.update_layout(showlegend=False, height=320)
+        apply_chart_theme(fig_time, height=320, showlegend=False)
         st.plotly_chart(fig_time, use_container_width=True)
 
     with ch_col2:
@@ -85,8 +94,9 @@ def render_study_progress_page() -> None:
                 hover_data=["subject", "topic", "difficulty"],
                 title="Adaptive Practice Score Trend (%)",
             )
+            fig_pt.update_traces(line_color="#4F46E5", line_width=2.5, marker_size=8)
             fig_pt.update_yaxes(range=[0, 105])
-            fig_pt.update_layout(height=320)
+            apply_chart_theme(fig_pt, height=320, showlegend=False)
             st.plotly_chart(fig_pt, use_container_width=True)
         else:
             chart_df = pd.DataFrame(
@@ -98,8 +108,14 @@ def render_study_progress_page() -> None:
                     {"Metric": "Resources Studied", "Count": prog.get("resources_completed_count", 0)},
                 ]
             )
-            fig = px.bar(chart_df, x="Metric", y="Count", title="Learning Activity Breakdown (Persisted Records)")
-            fig.update_layout(height=320)
+            fig = px.bar(
+                chart_df,
+                x="Metric",
+                y="Count",
+                title="Learning Activity Breakdown (Persisted Records)",
+                color_discrete_sequence=["#4F46E5"],
+            )
+            apply_chart_theme(fig, height=320, showlegend=False)
             st.plotly_chart(fig, use_container_width=True)
 
     ind_counts = analytics.get("difficulty_indicator_counts") or {}
@@ -118,7 +134,7 @@ def render_study_progress_page() -> None:
                 "Insufficient evidence": "#64748B",
             },
         )
-        fig_ind.update_layout(showlegend=False, height=300)
+        apply_chart_theme(fig_ind, height=300, showlegend=False)
         st.plotly_chart(fig_ind, use_container_width=True)
 
     st.divider()

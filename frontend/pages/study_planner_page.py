@@ -9,7 +9,12 @@ from frontend.components.study_plan_components import (
     render_priority_badge,
     render_topic_priorities_panel,
 )
-from frontend.components.ui_helpers import handle_api_auth_error, navigate_to, require_auth_guard
+from frontend.components.ui_helpers import (
+    handle_api_auth_error,
+    navigate_to,
+    render_page_header,
+    require_auth_guard,
+)
 from frontend.utils.api_client import (
     apply_study_plan_reschedule,
     delete_study_plan,
@@ -33,7 +38,10 @@ def render_study_planner_page() -> None:
         return
 
     token = st.session_state["access_token"]
-    st.title("🗓️ My Study Planner")
+    render_page_header(
+        "📅 My Study Planner",
+        "Organize daily study sessions around your goals, weekly availability, and topic priorities.",
+    )
 
     today_resp = get_today_study_plan(token)
     if handle_api_auth_error(today_resp):

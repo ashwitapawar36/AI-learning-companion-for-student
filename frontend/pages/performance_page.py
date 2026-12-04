@@ -12,6 +12,7 @@ from frontend.components.performance_components import (
 from frontend.components.ui_helpers import (
     handle_api_auth_error,
     navigate_to,
+    render_page_header,
     require_auth_guard,
 )
 from frontend.utils.api_client import get_mentor_overview, get_performance_overview
@@ -23,9 +24,9 @@ def render_performance_page() -> None:
         return
 
     token = st.session_state["access_token"]
-    st.title("My Performance & Knowledge Analysis")
-    st.caption(
-        "Tracks measured performance across completed assessments separately from adaptive practice and study hours."
+    render_page_header(
+        "📊 My Performance & Knowledge Analysis",
+        "Measured accuracy across completed assessments — separate from adaptive practice and study time.",
     )
 
     with st.spinner("Analyzing your assessment performance..."):

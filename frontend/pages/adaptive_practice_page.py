@@ -6,7 +6,7 @@ from frontend.components.practice_components import (
     render_practice_reviews,
     render_validation_badge,
 )
-from frontend.components.ui_helpers import handle_api_auth_error, require_auth_guard
+from frontend.components.ui_helpers import handle_api_auth_error, render_page_header, require_auth_guard
 from frontend.utils.api_client import (
     generate_practice_questions,
     get_practice_history,
@@ -23,10 +23,9 @@ def render_adaptive_practice_page() -> None:
         return
 
     token = st.session_state["access_token"]
-    st.title("🧩 Adaptive Practice")
-    st.write(
-        "Practice dynamically using the validated question bank plus RAG-grounded candidate questions from your study notes. "
-        "Practice sessions help build fluency and adapt difficulty without overwriting formal diagnostic scores."
+    render_page_header(
+        "⚡ Adaptive Practice",
+        "Build fluency with targeted question-bank drills and optional RAG-grounded practice items.",
     )
 
     subj_resp = get_subjects(token)

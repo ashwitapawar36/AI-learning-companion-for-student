@@ -90,7 +90,7 @@ def api_request(
             "ok": False,
             "status_code": None,
             "data": {},
-            "error": f"Request to {url} timed out after {REQUEST_TIMEOUT_SECONDS:.0f}s.",
+            "error": f"Request to {url} timed out after {timeout:.0f}s.",
         }
     except requests.RequestException as exc:
         return {
@@ -234,7 +234,7 @@ def upload_document(
             headers=headers,
             data=form_data,
             files={"file": (filename, file_bytes)},
-            timeout=60.0,
+            timeout=120.0,
         )
         try:
             raw_payload = response.json()
@@ -263,7 +263,7 @@ def upload_document(
             "ok": False,
             "status_code": None,
             "data": {},
-            "error": "Upload and indexing timed out after 60s.",
+            "error": "Upload and indexing timed out after 120s.",
         }
     except requests.RequestException as exc:
         return {
@@ -320,7 +320,7 @@ def get_tutor_modes(token: str) -> dict[str, Any]:
 
 def ask_tutor(token: str, payload: dict[str, Any]) -> dict[str, Any]:
     """Submit a question to the AI Tutor via POST /api/tutor/ask."""
-    return api_request("POST", "/api/tutor/ask", token=token, json_body=payload, timeout=135.0)
+    return api_request("POST", "/api/tutor/ask", token=token, json_body=payload, timeout=150.0)
 
 
 def list_conversations(token: str) -> dict[str, Any]:
